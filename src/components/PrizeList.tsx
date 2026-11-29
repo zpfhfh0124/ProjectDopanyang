@@ -57,7 +57,8 @@ export default function PrizeList() {
     tick();
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
-  }, []);
+    // 카드 상태가 바뀔 때(발송 요청, 1시간 경과 테스트 등)도 바로 지금 시각으로 다시 계산
+  }, [state.prizes]);
 
   const items = sortPrizes(
     state.prizes.filter((p) => inTab(p, tab)),
