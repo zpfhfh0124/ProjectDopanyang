@@ -37,7 +37,7 @@ type GachaContextValue = {
   /** 닉네임 바꾸기 (앞뒤 공백 제거, 빈 값이면 무시) */
   setNickname: (name: string) => void;
   /** 뽑기 설정 하나 바꾸기 */
-  setSetting: (key: keyof DrawSettings, on: boolean) => void;
+  setSetting: <K extends keyof DrawSettings>(key: K, value: DrawSettings[K]) => void;
 };
 
 const GachaContext = createContext<GachaContextValue | null>(null);
