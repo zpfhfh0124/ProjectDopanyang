@@ -163,7 +163,7 @@ export default function MyPage() {
       <ul className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
         <MenuRow href="/mypage/terms" label="이용약관" />
         <MenuRow href="/mypage/privacy" label="개인정보처리방침" />
-        <MenuRow href="/mypage/commerce" label="특정상거래법 안내" />
+        <MenuRow href="/mypage/business" label="사업자 정보" />
       </ul>
 
       <button
