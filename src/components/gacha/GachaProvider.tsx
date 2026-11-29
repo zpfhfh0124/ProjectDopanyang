@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Pack } from "@/data/packs";
 import { coinText, wonText } from "@/components/Coins";
 import { requestDraw } from "@/lib/gacha/api";
-import { ageShip, cancelShip, checkIn, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
+import { NICKNAME_MAX, ageShip, cancelShip, checkIn, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
 
 /** 이 기기 시간 기준 오늘 날짜 (YYYY-MM-DD) */
 export const todayString = () => {
@@ -43,6 +43,8 @@ type GachaContextValue = {
   /** 화면 아래 짧은 알림 */
   notify: (msg: string) => void;
   resetAll: () => void;
+  /** 닉네임 바꾸기 (앞뒤 공백 제거, 빈 값이면 무시) */
+  setNickname: (name: string) => void;
 };
 
 const GachaContext = createContext<GachaContextValue | null>(null);
@@ -151,6 +153,12 @@ export default function GachaProvider({ children }: { children: ReactNode }) {
       say(`${uids.length}장을 발송 완료로 바꿨어요 (테스트)`);
     },
     resetAll: () => setState(initialState()),
+    setNickname: (name) => {
+      const n = name.trim().slice(0, NICKNAME_MAX);
+      if (!n) return say("닉네임을 입력해 주세요.");
+      setState((s) => ({ ...s, nickname: n }));
+      say("닉네임을 바꿨어요");
+    },
   };
 
   return (

@@ -35,7 +35,13 @@ export type GachaState = {
   packs: Record<number, PackState>;
   /** 출석: 마지막 출석 날짜(YYYY-MM-DD)와 연속 일수 */
   attendance?: { last: string; streak: number };
+  /** 회원 닉네임 (없으면 DEFAULT_NICKNAME) */
+  nickname?: string;
 };
+
+export const DEFAULT_NICKNAME = "도파냥 회원";
+/** 닉네임 최대 글자 수 */
+export const NICKNAME_MAX = 10;
 
 /** 회원 등급: 누적 뽑기 횟수 기준 (데모 기준값) */
 export const TIERS = [
