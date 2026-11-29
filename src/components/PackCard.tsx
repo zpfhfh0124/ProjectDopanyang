@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CoinAmount, wonText } from "@/components/Coins";
+import { CoinAmount } from "@/components/Coins";
 import { packTags, type Pack } from "@/data/packs";
-import { checkDraw, liveRtp, packState } from "@/lib/gacha/engine";
+import { checkDraw, packState } from "@/lib/gacha/engine";
 import { useGacha } from "@/components/gacha/GachaProvider";
 
 const num = (n: number) => n.toLocaleString("ko-KR");
@@ -16,9 +16,9 @@ const DRAW_BUTTONS = [
   { count: 100, label: "100회", className: "bg-[#111111]" },
 ];
 
-/** 팩 카드: 팩 그림, 이름과 확률 보기, 1회 가격, 환원율, 남은 수량 막대, 1회/10회/100회 뽑기 버튼. */
+/** 팩 카드: 팩 그림, 이름, 1회 가격(코인), 남은 수량 막대, 1회/10회/100회 뽑기 버튼. */
 export default function PackCard({ pack }: { pack: Pack }) {
-  const { state, busy, startDraw, showOdds, restockPack } = useGacha();
+  const { state, busy, startDraw, restockPack } = useGacha();
   const ps = packState(state, pack);
   const ratio = pack.total > 0 ? ps.left / pack.total : 0;
   const soldOut = ps.left <= 0;
@@ -64,23 +64,8 @@ export default function PackCard({ pack }: { pack: Pack }) {
           <h3 className="text-base font-bold leading-[26px] text-[var(--text)]">
             <Link href={`/pack/${pack.id}`}>{pack.name}</Link>
           </h3>
-          <button
-            type="button"
-            onClick={() => showOdds(pack)}
-            className="text-[12.5px] text-[var(--muted)] underline underline-offset-2"
-          >
-            확률 보기
-          </button>
         </div>
-        <Meta
-          left={
-            <span className="inline-flex items-center gap-1">
-              1회 <CoinAmount amount={pack.price} />
-              <span className="text-[12px]">({wonText(pack.price)})</span>
-            </span>
-          }
-          right={`환원율 ${Math.round(liveRtp(state, pack))}%`}
-        />
+        <Meta left={<CoinAmount amount={pack.price} />} right={null} />
         <div className="h-1.5 overflow-hidden rounded-[3px] bg-[var(--border)]">
           <div className="h-full rounded-[3px] bg-[var(--accent)] transition-[width]" style={{ width: `${ratio * 100}%` }} />
         </div>
