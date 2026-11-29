@@ -197,4 +197,4 @@ export function sortPacks(
   }
 }
 
-export const CATEGORIES = ["홈", "포켓몬", "원피스", "하비", "피규어", "유희왕", "바이스 슈발츠"];
+export const CATEGORIES = ["홈", "포켓몬", "하비", "피규어"];
