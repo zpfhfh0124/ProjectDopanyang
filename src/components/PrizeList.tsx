@@ -200,7 +200,7 @@ export default function PrizeList() {
             <p className="text-[15px] font-bold leading-relaxed text-[var(--text)]">
               정말 취소하시겠습니까?
               <br />
-              포인트로만 환원됩니다.
+              코인으로만 환원됩니다.
             </p>
             <div className="mt-5 flex gap-2">
               <button

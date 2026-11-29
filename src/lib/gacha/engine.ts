@@ -155,7 +155,7 @@ export function requestShip(state: GachaState, uids: number[]): GachaState {
   return { ...state, prizes: state.prizes.map((p) => (set.has(p.uid) && !p.ship ? { ...p, ship: "pending" } : p)) };
 }
 
-/** 발송 대기를 취소한다. 카드는 보관함으로 돌아가지 않고 코인(포인트)으로만 환원된다. */
+/** 발송 대기를 취소한다. 카드는 보관함으로 돌아가지 않고 코인으로만 환원된다. */
 export function cancelShip(state: GachaState, uids: number[]): { state: GachaState; refunded: number } {
   const set = new Set(state.prizes.filter((p) => uids.includes(p.uid) && p.ship === "pending").map((p) => p.uid));
   const refunded = state.prizes.filter((p) => set.has(p.uid)).reduce((sum, p) => sum + p.value, 0);
