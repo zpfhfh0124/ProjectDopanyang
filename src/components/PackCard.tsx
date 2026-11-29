@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
-import type { Pack } from "@/data/packs";
+import { packTags, type Pack } from "@/data/packs";
 import { checkDraw, liveRtp, packState } from "@/lib/gacha/engine";
 import { useGacha } from "@/components/gacha/GachaProvider";
 
@@ -40,6 +40,18 @@ export default function PackCard({ pack }: { pack: Pack }) {
           className={`object-cover ${soldOut ? "grayscale" : ""}`}
           unoptimized={pack.art.endsWith(".svg")}
         />
+        {/* 왼쪽 위: 이 팩의 필터 태그 */}
+        <div className="absolute left-2 right-2 top-2 flex flex-wrap gap-1">
+          {packTags(pack).map((t) => (
+            <span
+              key={t}
+              className="rounded-full border bg-white/95 px-2 py-[1px] text-[10.5px] font-semibold leading-[16px] shadow-sm"
+              style={{ color: tagColor(t), borderColor: tagColor(t) }}
+            >
+              {t}
+            </span>
+          ))}
+        </div>
         {soldOut && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-2xl font-black tracking-widest text-white">
             매진
@@ -107,6 +119,19 @@ export default function PackCard({ pack }: { pack: Pack }) {
     </article>
   );
 }
+
+/** 태그 글자·테두리 색 */
+const TAG_COLOR: Record<string, string> = {
+  신규: "#1f9d55",
+  이벤트: "#e5322d",
+  "1/2 확률": "#d6336c",
+  BOX: "#6b3fd6",
+  "1일 1회 한정": "#e07b00",
+  "라스트 원": "#b4291f",
+  "랭크 전용": "#8a6d00",
+  "10배": "#2f5bff",
+};
+const tagColor = (t: string) => TAG_COLOR[t] ?? "#667089";
 
 function Meta({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
