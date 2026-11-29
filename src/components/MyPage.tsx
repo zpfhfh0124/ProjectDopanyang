@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { coinText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
-import { CHECKIN_REWARD, CHECKIN_WEEK_BONUS, tierOf } from "@/lib/gacha/engine";
+import { CHECKIN_REWARD, CHECKIN_WEEK_BONUS, DEFAULT_NICKNAME, NICKNAME_MAX, tierOf } from "@/lib/gacha/engine";
 
 const TIER_COLOR: Record<string, string> = {
   Beginner: "#7d869c",
@@ -14,6 +14,15 @@ const TIER_COLOR: Record<string, string> = {
   Gold: "#e0a100",
   Platinum: "#5b7cfa",
 };
+
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
+      <path d="M13.5 3.5l3 3L7 16H4v-3z" />
+      <path d="M11.5 5.5l3 3" />
+    </svg>
+  );
+}
 
 function Chevron() {
   return (
@@ -25,7 +34,16 @@ function Chevron() {
 
 /** 마이페이지: 프로필, 회원 등급, 출석 체크, 이벤트 배너, 메뉴 목록 */
 export default function MyPage() {
-  const { state, today, doCheckIn, notify, resetAll } = useGacha();
+  const { state, today, doCheckIn, notify, resetAll, setNickname } = useGacha();
+  const nickname = state.nickname ?? DEFAULT_NICKNAME;
+  /** 닉네임 고치는 중이면 입력값, 아니면 null */
+  const [draft, setDraft] = useState<string | null>(null);
+  const saveNickname = () => {
+    if (draft === null) return;
+    if (draft.trim()) setNickname(draft);
+    else notify("닉네임을 입력해 주세요.");
+    if (draft.trim()) setDraft(null);
+  };
   const tier = tierOf(state.totalPulls);
   const soon = (name: string) => () => notify(`${name}은(는) 준비 중이에요.`);
 
@@ -44,8 +62,49 @@ export default function MyPage() {
         <div className="relative size-12 shrink-0 overflow-hidden rounded-full border border-[var(--border)] bg-[var(--surface)]">
           <Image src="/branding/logo.png" alt="" fill sizes="48px" className="object-cover" />
         </div>
-        <div className="min-w-0">
-          <div className="truncate text-[15px] font-bold text-[var(--text)]">도파냥 회원</div>
+        <div className="min-w-0 flex-1">
+          {draft === null ? (
+            <div className="flex items-center gap-1">
+              <span className="truncate text-[15px] font-bold text-[var(--text)]">{nickname}</span>
+              <button
+                type="button"
+                onClick={() => setDraft(nickname)}
+                aria-label="닉네임 수정"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] active:bg-[var(--border)]"
+              >
+                <PencilIcon />
+              </button>
+            </div>
+          ) : (
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveNickname();
+              }}
+            >
+              <input
+                autoFocus
+                value={draft}
+                maxLength={NICKNAME_MAX}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && setDraft(null)}
+                aria-label="닉네임"
+                placeholder={`최대 ${NICKNAME_MAX}자`}
+                className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[14px] font-semibold text-[var(--text)] outline-none focus:border-[var(--accent)]"
+              />
+              <button type="submit" className="h-8 shrink-0 rounded-lg bg-[var(--accent)] px-3 text-[12.5px] font-bold text-white">
+                저장
+              </button>
+              <button
+                type="button"
+                onClick={() => setDraft(null)}
+                className="h-8 shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-[12.5px] font-semibold text-[var(--text)]"
+              >
+                취소
+              </button>
+            </form>
+          )}
           <button type="button" onClick={soon("프로필 보기")} className="flex items-center text-[12.5px] text-[var(--muted)]">
             프로필 보기 <Chevron />
           </button>
