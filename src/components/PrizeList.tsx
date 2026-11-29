@@ -5,92 +5,188 @@ import { useState } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 import PrizeCard from "@/components/gacha/PrizeCard";
-import { GRADES, type Grade } from "@/data/packs";
+import type { Prize } from "@/lib/gacha/engine";
 
-/** 획득 상품: 보관 중인 카드 목록 (최근 순). 등급으로 거르고, 한 장씩 또는 모두 코인으로 전환. */
+const TABS = [
+  { id: "kept", label: "획득 상품" },
+  { id: "pending", label: "발송 대기" },
+  { id: "done", label: "발송 완료" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+const inTab = (p: Prize, tab: TabId) => (tab === "kept" ? !p.ship : p.ship === tab);
+
+const EMPTY: Record<TabId, string> = {
+  kept: "보관 중인 카드가 없어요. 뽑기 결과에서 보관하기를 누르면 여기 모여요.",
+  pending: "발송 대기 중인 카드가 없어요.",
+  done: "발송 완료된 카드가 없어요.",
+};
+
+/**
+ * 획득 상품 화면. 위쪽 탭: 획득 상품(보관 중) / 발송 대기 / 발송 완료.
+ * 획득 상품 탭에서는 카드를 눌러 고른 뒤 아래 바에서 코인 전환이나 발송 요청을 한다.
+ */
 export default function PrizeList() {
-  const { state, convertPrizes } = useGacha();
-  const [grade, setGrade] = useState<Grade | null>(null);
-  const prizes = grade ? state.prizes.filter((p) => p.grade === grade) : state.prizes;
-  const total = prizes.reduce((s, p) => s + p.value, 0);
-  const counts = GRADES.map((g) => ({ g, n: state.prizes.filter((p) => p.grade === g).length })).filter((x) => x.n > 0);
+  const { state, convertPrizes, requestShipping, completeShipping } = useGacha();
+  const [tab, setTab] = useState<TabId>("kept");
+  const [picked, setPicked] = useState<Set<number>>(new Set());
 
-  if (state.prizes.length === 0) {
-    return (
-      <section className="flex min-h-[60dvh] flex-col items-center justify-center gap-2 px-8 text-center">
-        <h1 className="text-lg font-bold text-[var(--text)]">획득 상품</h1>
-        <p className="text-[13px] text-[var(--muted)]">아직 보관 중인 카드가 없어요. 뽑기 결과에서 보관하기를 누르면 여기 모여요.</p>
-        <Link href="/" className="mt-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-bold text-white">
-          뽑으러 가기
-        </Link>
-      </section>
-    );
-  }
+  const items = state.prizes.filter((p) => inTab(p, tab));
+  // 목록에서 사라진 카드(전환·발송)는 고른 목록에서도 뺀다
+  const chosen = items.filter((p) => picked.has(p.uid));
+  const chosenValue = chosen.reduce((s, p) => s + p.value, 0);
+  const canAct = tab === "kept" && chosen.length > 0;
+
+  const switchTab = (t: TabId) => {
+    setTab(t);
+    setPicked(new Set());
+  };
+  const toggle = (uid: number) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(uid)) next.delete(uid);
+      else next.add(uid);
+      return next;
+    });
+  const act = (fn: (uids: number[]) => void) => {
+    fn(chosen.map((p) => p.uid));
+    setPicked(new Set());
+  };
 
   return (
-    <section className="px-4 pb-6 pt-2">
-      <div className="flex items-end justify-between">
-        <h1 className="text-lg font-bold text-[var(--text)]">
-          획득 상품 <span className="text-[14px] font-semibold text-[var(--muted)]">{state.prizes.length}장</span>
-        </h1>
-      </div>
+    <section className={tab === "kept" ? "pb-[150px]" : "pb-6"}>
+      {/* 위쪽 탭 (타이틀 바로 밑에 고정) */}
+      <nav className="sticky top-[var(--header-h)] z-10 flex border-b border-[var(--border)] bg-[var(--bg)]" aria-label="획득 상품 구분">
+        {TABS.map((t) => {
+          const on = t.id === tab;
+          const n = state.prizes.filter((p) => inTab(p, t.id)).length;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => switchTab(t.id)}
+              className={`relative h-11 flex-1 text-[14px] ${on ? "font-bold text-[var(--text)]" : "text-[var(--muted)]"}`}
+            >
+              {t.label}
+              {n > 0 && <span className="ml-1 text-[12px] font-semibold text-[var(--muted)]">{n}</span>}
+              {on && <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[var(--tab-red)]" />}
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* 등급으로 거르기 (하나만) */}
-      <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto">
-        <GradeChip label="전체" on={grade === null} onClick={() => setGrade(null)} />
-        {counts.map(({ g, n }) => (
-          <GradeChip key={g} label={`${g}상 ${n}`} on={grade === g} onClick={() => setGrade(grade === g ? null : g)} />
-        ))}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
-        <div className="text-[12.5px] text-[var(--muted)]">
-          {grade ? `${grade}상` : "전체"} {prizes.length}장 가치
-          <div className="mt-0.5 flex items-center gap-1.5 text-[15px] font-bold text-[var(--text)]">
-            <CoinAmount amount={total} size={15} />
-            <span className="text-[12px] font-normal text-[var(--muted)]">({wonText(total)})</span>
-          </div>
+      {items.length === 0 ? (
+        <div className="flex min-h-[45dvh] flex-col items-center justify-center gap-3 px-8 text-center text-[13.5px] text-[var(--muted)]">
+          {EMPTY[tab]}
+          {tab === "kept" && (
+            <Link href="/" className="rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-bold text-white">
+              뽑으러 가기
+            </Link>
+          )}
         </div>
-        <button
-          type="button"
-          disabled={prizes.length === 0}
-          onClick={() => convertPrizes(prizes.map((p) => p.uid))}
-          className="rounded-lg bg-[var(--accent)] px-3 py-2 text-[13px] font-bold text-white disabled:opacity-40"
-        >
-          모두 코인으로 전환
-        </button>
-      </div>
+      ) : (
+        <>
+          {tab === "pending" && (
+            <div className="flex items-center justify-between px-4 pt-3 text-[12px] text-[var(--muted)]">
+              <span>발송 준비 중이에요. 데모라 실제 배송은 없어요.</span>
+              <button
+                type="button"
+                onClick={() => completeShipping(items.map((p) => p.uid))}
+                className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text)]"
+              >
+                발송 완료 처리 (테스트)
+              </button>
+            </div>
+          )}
+          <ul className="grid grid-cols-3 gap-2.5 px-4 pt-3">
+            {items.map((p) => {
+              const on = picked.has(p.uid);
+              return (
+                <li key={p.uid}>
+                  <button
+                    type="button"
+                    disabled={tab !== "kept"}
+                    aria-pressed={tab === "kept" ? on : undefined}
+                    onClick={() => toggle(p.uid)}
+                    className="relative flex w-full flex-col gap-1 text-left"
+                  >
+                    <div className={`w-full rounded-[11px] ${on ? "ring-[3px] ring-[var(--tab-red)]" : ""}`}>
+                      <PrizeCard grade={p.grade} value={p.value} revealed size="md" />
+                    </div>
+                    {tab === "kept" && (
+                      <span
+                        className={`absolute right-1.5 top-1.5 flex size-5 items-center justify-center rounded-full border-2 text-[11px] font-black ${
+                          on ? "border-[var(--tab-red)] bg-[var(--tab-red)] text-white" : "border-white/80 bg-black/20 text-transparent"
+                        }`}
+                        aria-hidden
+                      >
+                        ✓
+                      </span>
+                    )}
+                    <span className="truncate text-[11.5px] text-[var(--muted)]">{p.packName}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
 
-      <ul className="mt-3 grid grid-cols-3 gap-2.5">
-        {prizes.map((p) => (
-          <li key={p.uid} className="flex flex-col gap-1">
-            <PrizeCard grade={p.grade} value={p.value} revealed size="md" />
-            <div className="truncate text-[11.5px] text-[var(--muted)]">{p.packName}</div>
+      {/* 아래 바: 획득 상품 탭에서만. 하단 탭 바 바로 위에 고정 */}
+      {tab === "kept" && (
+        <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 mx-auto max-w-[480px] border-t border-[var(--border)] bg-white">
+          <p className="flex items-center gap-1.5 border-b border-[var(--border)] px-4 py-2 text-[11px] leading-snug text-[var(--muted)]">
+            <span aria-hidden className="text-[var(--tab-red)]">ⓘ</span>
+            코인 전환 금액은 이 서비스가 정한 코인 가치예요. 실제 카드 거래 시세와 같다는 보장은 없어요.
+          </p>
+          <div className="flex items-center justify-between px-4 pt-2">
+            <div className="flex items-center gap-1.5 text-[16px] font-extrabold text-[var(--text)]">
+              <CoinAmount amount={chosenValue} size={18} />
+              <span className="text-[11.5px] font-normal text-[var(--muted)]">
+                {chosen.length}장 · {wonText(chosenValue)}
+              </span>
+            </div>
+            <div className="flex gap-3 text-[13px]">
+              <button
+                type="button"
+                disabled={items.length === 0}
+                onClick={() => setPicked(new Set(items.map((p) => p.uid)))}
+                className="font-semibold text-[var(--text)] disabled:opacity-40"
+              >
+                전체 선택
+              </button>
+              <button
+                type="button"
+                disabled={chosen.length === 0}
+                onClick={() => setPicked(new Set())}
+                className="text-[var(--muted)] disabled:opacity-40"
+              >
+                초기화
+              </button>
+            </div>
+          </div>
+          <div className="flex gap-2 px-4 pb-3 pt-2">
             <button
               type="button"
-              onClick={() => convertPrizes([p.uid])}
-              className="h-7 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11.5px] font-semibold text-[var(--text)]"
+              disabled={!canAct}
+              onClick={() => act(convertPrizes)}
+              className="h-11 flex-1 rounded-lg bg-[var(--tab-red)] text-[14px] font-bold text-white disabled:opacity-40"
             >
               코인으로 전환
             </button>
-          </li>
-        ))}
-      </ul>
+            <button
+              type="button"
+              disabled={!canAct}
+              onClick={() => act(requestShipping)}
+              className="h-11 flex-1 rounded-lg bg-[#555b6e] text-[14px] font-bold text-white disabled:opacity-40"
+            >
+              발송 요청
+            </button>
+          </div>
+        </div>
+      )}
     </section>
-  );
-}
-
-function GradeChip({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={`h-7 shrink-0 rounded-full border px-3 text-[12.5px] ${
-        on ? "border-[var(--text)] bg-[var(--text)] font-semibold text-white" : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
-      }`}
-    >
-      {label}
-    </button>
   );
 }
