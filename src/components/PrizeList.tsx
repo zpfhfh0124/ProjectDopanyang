@@ -15,6 +15,21 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
+const SORTS = [
+  { id: "recent", label: "획득순" },
+  { id: "low", label: "낮은순" },
+  { id: "high", label: "높은순" },
+] as const;
+
+type SortId = (typeof SORTS)[number]["id"];
+
+/** 획득순은 최근 것부터 (저장 순서 그대로). 낮은순·높은순은 코인 가치 기준, 같으면 최근 것부터 */
+function sortPrizes(list: Prize[], sort: SortId): Prize[] {
+  if (sort === "recent") return list;
+  const dir = sort === "low" ? 1 : -1;
+  return [...list].sort((a, b) => (a.value - b.value) * dir || b.uid - a.uid);
+}
+
 const inTab = (p: Prize, tab: TabId) => (tab === "kept" ? !p.ship : p.ship === tab);
 
 const EMPTY: Record<TabId, string> = {
@@ -31,8 +46,12 @@ export default function PrizeList() {
   const { state, convertPrizes, requestShipping, completeShipping } = useGacha();
   const [tab, setTab] = useState<TabId>("kept");
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [sort, setSort] = useState<SortId>("recent");
 
-  const items = state.prizes.filter((p) => inTab(p, tab));
+  const items = sortPrizes(
+    state.prizes.filter((p) => inTab(p, tab)),
+    sort,
+  );
   // 목록에서 사라진 카드(전환·발송)는 고른 목록에서도 뺀다
   const chosen = items.filter((p) => picked.has(p.uid));
   const chosenValue = chosen.reduce((s, p) => s + p.value, 0);
@@ -76,6 +95,30 @@ export default function PrizeList() {
           );
         })}
       </nav>
+
+      {/* 장수와 정렬 */}
+      <div className="flex h-10 items-center justify-between border-b border-[var(--border)] px-4">
+        <span className="text-[13px] text-[var(--muted)]">
+          총 <b className="text-[var(--text)]">{items.length}</b>장
+        </span>
+        <div className="relative flex items-center">
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortId)}
+            aria-label="정렬"
+            className="cursor-pointer appearance-none bg-transparent py-1 pl-2 pr-5 text-[13px] font-bold text-[var(--text)] outline-none"
+          >
+            {SORTS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <svg viewBox="0 0 12 16" className="pointer-events-none absolute right-0 h-3.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <path d="M2.5 6 6 2.5 9.5 6M2.5 10 6 13.5 9.5 10" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      </div>
 
       {items.length === 0 ? (
         <div className="flex min-h-[45dvh] flex-col items-center justify-center gap-3 px-8 text-center text-[13.5px] text-[var(--muted)]">
