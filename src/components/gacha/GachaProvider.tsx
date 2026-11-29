@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Pack } from "@/data/packs";
 import { coinText, wonText } from "@/components/Coins";
 import { requestDraw } from "@/lib/gacha/api";
-import { NICKNAME_MAX, ageShip, cancelShip, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
+import { NICKNAME_MAX, ageShip, cancelShip, completeShip, initialState, requestShip, restock, sell, type DrawSettings, type GachaState, type Prize } from "@/lib/gacha/engine";
 
 import DrawModal from "./DrawModal";
 import OddsModal from "./OddsModal";
@@ -36,6 +36,8 @@ type GachaContextValue = {
   resetAll: () => void;
   /** 닉네임 바꾸기 (앞뒤 공백 제거, 빈 값이면 무시) */
   setNickname: (name: string) => void;
+  /** 뽑기 설정 하나 바꾸기 */
+  setSetting: (key: keyof DrawSettings, on: boolean) => void;
 };
 
 const GachaContext = createContext<GachaContextValue | null>(null);
@@ -134,6 +136,7 @@ export default function GachaProvider({ children }: { children: ReactNode }) {
       say(`${uids.length}장을 발송 완료로 바꿨어요 (테스트)`);
     },
     resetAll: () => setState(initialState()),
+    setSetting: (key, on) => setState((s) => ({ ...s, settings: { ...s.settings, [key]: on } })),
     setNickname: (name) => {
       const n = name.trim().slice(0, NICKNAME_MAX);
       if (!n) return say("닉네임을 입력해 주세요.");

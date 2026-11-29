@@ -35,7 +35,13 @@ export type GachaState = {
   packs: Record<number, PackState>;
   /** 회원 닉네임 (없으면 DEFAULT_NICKNAME) */
   nickname?: string;
+  /** 뽑기 설정 (없는 값은 DEFAULT_SETTINGS) */
+  settings?: Partial<DrawSettings>;
 };
+
+/** 뽑기 설정: 진동, 효과음, PUSH 알림, 연출 */
+export type DrawSettings = { vibration: boolean; sound: boolean; push: boolean; effects: boolean };
+export const DEFAULT_SETTINGS: DrawSettings = { vibration: true, sound: true, push: true, effects: true };
 
 export const DEFAULT_NICKNAME = "도파냥 회원";
 /** 닉네임 최대 글자 수 */
