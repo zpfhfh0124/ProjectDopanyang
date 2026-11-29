@@ -25,7 +25,7 @@ export type Pack = {
   odds?: PerGrade;
   /** 등급별 가치 (원 = 브론즈 단위, 100원 = 1실버, 10,000원 = 1골드). 없는 등급은 빠짐. */
   value: PerGrade;
-  /** 직접 붙이는 필터 태그. 가격·방식·환원율 태그는 packTags()가 데이터로 계산해 더한다. */
+  /** 직접 붙이는 필터 태그 (FILTER_TAGS 중에서). 가격 태그는 packTags()가 데이터로 계산해 더한다. */
   tags: string[];
   /** 상세 화면 등급별 카드 목록. 없으면 lineupOf()가 임시 카드를 만든다. */
   lineup?: Partial<Record<Grade, LineupCard[]>>;
@@ -51,7 +51,7 @@ export const PACKS: Pack[] = [
     art: "/packs/pack1.svg",
     stock: { S: 100, D: 1984 },
     value: { S: 1000, D: 50 },
-    tags: ["신규"],
+    tags: ["신규", "라스트 원", "10배"],
     notes: ["처음 이용하는 분을 위한 저렴한 팩이에요."],
   },
   {
@@ -64,7 +64,7 @@ export const PACKS: Pack[] = [
     art: "/packs/pack2.svg",
     stock: { S: 100, D: 567 },
     value: { S: 50000, D: 2400 },
-    tags: ["이벤트"],
+    tags: ["이벤트", "BOX", "1일 1회 한정"],
   },
   {
     id: 3,
@@ -76,7 +76,7 @@ export const PACKS: Pack[] = [
     art: "/packs/pack3.svg",
     odds: { S: 2, A: 8, B: 30, C: 60 },
     value: { S: 5000, A: 900, B: 250, C: 60 },
-    tags: ["신규"],
+    tags: ["신규", "1/2 확률"],
   },
   {
     id: 4,
@@ -88,7 +88,7 @@ export const PACKS: Pack[] = [
     art: "/packs/pack4.svg",
     stock: { S: 1, A: 5, B: 24, D: 60 },
     value: { S: 1800000, A: 1000000, B: 500000, D: 6000 },
-    tags: ["이벤트", "소량 한정"],
+    tags: ["이벤트", "랭크 전용", "라스트 원"],
     notes: ["90장 한정 팩이에요. 1등은 단 1장뿐이에요.", "1인당 하루 10회까지만 뽑을 수 있어요 (출시 때 적용 예정)."],
   },
 ];
@@ -147,21 +147,21 @@ export function rtp(pack: Pack, stock?: PerGrade): number {
 export const FILTER_TAGS = [
   "신규",
   "이벤트",
-  "환원율 95%↑",
   "10실버 이하",
   "10골드 이상",
-  "소량 한정",
-  "재고 방식",
-  "확률 방식",
+  "1/2 확률",
+  "BOX",
+  "1일 1회 한정",
+  "라스트 원",
+  "랭크 전용",
+  "10배",
 ] as const;
 
-/** 팩에 붙은 태그 전체: 직접 붙인 태그 + 데이터로 계산한 태그 (환원율은 처음 재고 기준) */
+/** 팩에 붙은 태그 전체: 직접 붙인 태그 + 가격으로 계산한 태그 */
 export function packTags(pack: Pack): string[] {
   const tags = [...pack.tags];
-  if (rtp(pack) >= 95) tags.push("환원율 95%↑");
   if (pack.price <= 1000) tags.push("10실버 이하");
   if (pack.price >= 100000) tags.push("10골드 이상");
-  tags.push(pack.stock ? "재고 방식" : "확률 방식");
   return tags;
 }
 
