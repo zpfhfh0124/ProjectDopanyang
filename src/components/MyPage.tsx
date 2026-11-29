@@ -155,6 +155,15 @@ export default function MyPage() {
         <MenuRow onClick={soon("쿠폰")} label="쿠폰" hint="0장" />
         <MenuRow onClick={soon("배송지 주소 설정")} label="배송지 주소 설정" hint="실물 카드를 받을 주소" />
         <MenuRow onClick={soon("계정 설정")} label="계정 설정" />
+        <MenuRow href="/mypage/settings" label="뽑기 설정" />
+        <MenuRow href="/mypage/contact" label="문의하기" />
+      </ul>
+
+      {/* 약관과 안내 */}
+      <ul className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
+        <MenuRow href="/mypage/terms" label="이용약관" />
+        <MenuRow href="/mypage/privacy" label="개인정보처리방침" />
+        <MenuRow href="/mypage/commerce" label="특정상거래법 안내" />
       </ul>
 
       <button
