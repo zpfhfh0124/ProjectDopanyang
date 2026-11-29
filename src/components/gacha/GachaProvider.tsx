@@ -4,13 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Pack } from "@/data/packs";
 import { coinText, wonText } from "@/components/Coins";
 import { requestDraw } from "@/lib/gacha/api";
-import { NICKNAME_MAX, ageShip, cancelShip, checkIn, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
+import { NICKNAME_MAX, ageShip, cancelShip, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
 
-/** 이 기기 시간 기준 오늘 날짜 (YYYY-MM-DD) */
-export const todayString = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 import DrawModal from "./DrawModal";
 import OddsModal from "./OddsModal";
 
@@ -36,10 +31,6 @@ type GachaContextValue = {
   skipShipHour: () => void;
   /** 발송 대기 카드를 발송 완료로 (데모 테스트용) */
   completeShipping: (uids: number[]) => void;
-  /** 오늘 날짜 YYYY-MM-DD (화면이 뜨기 전엔 null) */
-  today: string | null;
-  /** 오늘 출석 (하루 한 번 코인 지급) */
-  doCheckIn: () => void;
   /** 화면 아래 짧은 알림 */
   notify: (msg: string) => void;
   resetAll: () => void;
@@ -58,7 +49,6 @@ export function useGacha() {
 export default function GachaProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GachaState>(initialState);
   const [loaded, setLoaded] = useState(false);
-  const [today, setToday] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState<Opening | null>(null);
   const [oddsPack, setOddsPack] = useState<Pack | null>(null);
@@ -75,8 +65,6 @@ export default function GachaProvider({ children }: { children: ReactNode }) {
       /* 저장값이 깨졌으면 처음 상태로 */
     }
     setLoaded(true);
-    // 오늘 날짜도 화면이 뜬 뒤에 읽는다 (미리 만든 페이지에 날짜가 굳지 않게)
-    setToday(todayString());
   }, []);
 
   useEffect(() => {
@@ -125,13 +113,6 @@ export default function GachaProvider({ children }: { children: ReactNode }) {
       const total = state.prizes.filter((p) => set.has(p.uid) && !p.ship).reduce((s, p) => s + p.value, 0);
       sellPrizes(uids);
       say(`${uids.length}장을 ${coinText(total)}로 전환했어요`);
-    },
-    today,
-    doCheckIn: () => {
-      const res = checkIn(state, todayString());
-      if (!res) return say("오늘은 이미 출석했어요.");
-      setState(res.state);
-      say(`출석 ${res.streak}일째! ${coinText(res.reward)} 받았어요`);
     },
     notify: say,
     requestShipping: (uids) => {

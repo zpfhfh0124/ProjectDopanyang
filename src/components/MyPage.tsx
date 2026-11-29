@@ -3,9 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { coinText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
-import { CHECKIN_REWARD, CHECKIN_WEEK_BONUS, DEFAULT_NICKNAME, NICKNAME_MAX, tierOf } from "@/lib/gacha/engine";
+import { DEFAULT_NICKNAME, NICKNAME_MAX, tierOf } from "@/lib/gacha/engine";
 
 const TIER_COLOR: Record<string, string> = {
   Beginner: "#7d869c",
@@ -32,9 +31,9 @@ function Chevron() {
   );
 }
 
-/** 마이페이지: 프로필, 회원 등급, 출석 체크, 이벤트 배너, 메뉴 목록 */
+/** 마이페이지: 프로필, 회원 등급, 이벤트 배너, 메뉴 목록 */
 export default function MyPage() {
-  const { state, today, doCheckIn, notify, resetAll, setNickname } = useGacha();
+  const { state, notify, resetAll, setNickname } = useGacha();
   const nickname = state.nickname ?? DEFAULT_NICKNAME;
   /** 닉네임 고치는 중이면 입력값, 아니면 null */
   const [draft, setDraft] = useState<string | null>(null);
@@ -47,11 +46,6 @@ export default function MyPage() {
   const tier = tierOf(state.totalPulls);
   const soon = (name: string) => () => notify(`${name}은(는) 준비 중이에요.`);
 
-  // 출석 도장: 오늘이나 어제 출석했으면 연속 일수만큼 찍힘
-  const a = state.attendance;
-  const yesterday = today ? new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10) : null;
-  const checkedToday = !!today && a?.last === today;
-  const stamps = a && (checkedToday || a.last === yesterday) ? a.streak % 7 || (checkedToday ? 7 : 0) : 0;
 
   return (
     <section className="flex flex-col gap-3 px-4 pb-6 pt-1">
@@ -140,44 +134,6 @@ export default function MyPage() {
         <Chevron />
       </button>
 
-      {/* 출석 체크 */}
-      <div className="rounded-[12px] bg-gradient-to-br from-[#5b7cfa] to-[#9b6bff] px-3.5 py-3 text-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-[11.5px] opacity-85">매일 미션</div>
-            <div className="text-[15px] font-bold">출석 체크</div>
-          </div>
-          <button
-            type="button"
-            onClick={doCheckIn}
-            disabled={checkedToday || !today}
-            className="rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold text-[#5b4bd6] disabled:bg-white/40 disabled:text-white"
-          >
-            {checkedToday ? "오늘 출석 완료" : "오늘 출석하기"}
-          </button>
-        </div>
-        <ol className="mt-3 flex justify-between">
-          {Array.from({ length: 7 }, (_, i) => {
-            const on = i < stamps;
-            return (
-              <li key={i} className="flex flex-col items-center gap-1">
-                <span
-                  className={`flex size-8 items-center justify-center rounded-full text-[11px] font-bold ${
-                    on ? "bg-white text-[#5b4bd6]" : "bg-white/20 text-white/80"
-                  }`}
-                >
-                  {on ? "✓" : i + 1}
-                </span>
-                <span className="text-[10px] opacity-85">{i === 6 ? "보너스" : `${i + 1}일`}</span>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="mt-2 text-[11px] opacity-85">
-          매일 {coinText(CHECKIN_REWARD)}, 7일 연속이면 {coinText(CHECKIN_WEEK_BONUS)}를 더 드려요. 하루 빠지면 처음부터예요.
-        </p>
-      </div>
-
       {/* 이벤트 배너 */}
       <button
         type="button"
@@ -196,7 +152,6 @@ export default function MyPage() {
       {/* 메뉴 */}
       <ul className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
         <MenuRow href="/prizes" label="당첨 내역" hint={`보관 카드 ${state.prizes.filter((p) => !p.ship).length}장 · 누적 뽑기 ${state.totalPulls.toLocaleString("ko-KR")}회`} />
-        <MenuRow onClick={soon("RUSH 티켓")} label="RUSH 티켓" hint="0장" />
         <MenuRow onClick={soon("쿠폰")} label="쿠폰" hint="0장" />
         <MenuRow onClick={soon("배송지 주소 설정")} label="배송지 주소 설정" hint="실물 카드를 받을 주소" />
         <MenuRow onClick={soon("계정 설정")} label="계정 설정" />
@@ -205,7 +160,7 @@ export default function MyPage() {
       <button
         type="button"
         onClick={() => {
-          if (window.confirm("데모 데이터(코인, 보관 카드, 재고, 출석)를 모두 처음으로 돌릴까요?")) {
+          if (window.confirm("데모 데이터(코인, 보관 카드, 재고)를 모두 처음으로 돌릴까요?")) {
             resetAll();
             notify("데모 데이터를 처음으로 돌렸어요.");
           }
