@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Pack } from "@/data/packs";
 import { coinText, wonText } from "@/components/Coins";
 import { requestDraw } from "@/lib/gacha/api";
-import { cancelShip, checkIn, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
+import { ageShip, cancelShip, checkIn, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
 
 /** 이 기기 시간 기준 오늘 날짜 (YYYY-MM-DD) */
 export const todayString = () => {
@@ -32,6 +32,8 @@ type GachaContextValue = {
   requestShipping: (uids: number[]) => void;
   /** 발송 대기를 취소하고 코인으로 환원 */
   cancelShipping: (uids: number[]) => void;
+  /** 발송 대기 카드의 요청 시각을 1시간 앞당김 (데모 테스트용) */
+  skipShipHour: () => void;
   /** 발송 대기 카드를 발송 완료로 (데모 테스트용) */
   completeShipping: (uids: number[]) => void;
   /** 오늘 날짜 YYYY-MM-DD (화면이 뜨기 전엔 null) */
@@ -139,6 +141,10 @@ export default function GachaProvider({ children }: { children: ReactNode }) {
       if (res.refunded === 0 && res.state.prizes.length === state.prizes.length) return say("발송 요청 후 1시간이 지나 취소할 수 없어요.");
       setState(res.state);
       say(`발송을 취소하고 ${coinText(res.refunded)}로 환원했어요`);
+    },
+    skipShipHour: () => {
+      setState((s) => ageShip(s, 60 * 60 * 1000, Date.now()));
+      say("발송 요청 시각을 1시간 앞당겼어요 (테스트)");
     },
     completeShipping: (uids) => {
       setState((s) => completeShip(s, uids));

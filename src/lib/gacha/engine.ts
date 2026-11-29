@@ -178,6 +178,14 @@ export function cancelShip(state: GachaState, uids: number[], now: number): { st
   };
 }
 
+/** 데모 테스트용: 발송 대기 카드의 요청 시각을 ms만큼 과거로 돌린다 */
+export function ageShip(state: GachaState, ms: number, now: number): GachaState {
+  return {
+    ...state,
+    prizes: state.prizes.map((p) => (p.ship === "pending" ? { ...p, shipAt: (p.shipAt ?? now) - ms } : p)),
+  };
+}
+
 /** 발송 대기 카드를 발송 완료로 (데모용. 출시 땐 운영자가 서버에서 처리) */
 export function completeShip(state: GachaState, uids: number[]): GachaState {
   const set = new Set(uids);

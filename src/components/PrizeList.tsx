@@ -43,7 +43,7 @@ const EMPTY: Record<TabId, string> = {
  * 획득 상품 탭에서는 카드를 눌러 고른 뒤 아래 바에서 코인 전환이나 발송 요청을 한다.
  */
 export default function PrizeList() {
-  const { state, convertPrizes, requestShipping, cancelShipping, completeShipping } = useGacha();
+  const { state, convertPrizes, requestShipping, cancelShipping, skipShipHour, completeShipping } = useGacha();
   const [tab, setTab] = useState<TabId>("kept");
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [sort, setSort] = useState<SortId>("recent");
@@ -143,15 +143,24 @@ export default function PrizeList() {
       ) : (
         <>
           {tab === "pending" && (
-            <div className="flex items-center justify-between px-4 pt-3 text-[12px] text-[var(--muted)]">
-              <span>발송 준비 중이에요. 데모라 실제 배송은 없어요.</span>
-              <button
-                type="button"
-                onClick={() => completeShipping(items.map((p) => p.uid))}
-                className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text)]"
-              >
-                발송 완료 처리 (테스트)
-              </button>
+            <div className="px-4 pt-3 text-[12px] text-[var(--muted)]">
+              발송 준비 중이에요. 데모라 실제 배송은 없어요.
+              <div className="mt-2 flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={skipShipHour}
+                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text)]"
+                >
+                  1시간 경과 (테스트)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => completeShipping(items.map((p) => p.uid))}
+                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text)]"
+                >
+                  발송 완료 처리 (테스트)
+                </button>
+              </div>
             </div>
           )}
           <ul className="grid grid-cols-3 gap-2.5 px-4 pt-3">
