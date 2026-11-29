@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Pack } from "@/data/packs";
 import { coinText, wonText } from "@/components/Coins";
 import { requestDraw } from "@/lib/gacha/api";
-import { checkIn, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
+import { cancelShip, checkIn, completeShip, initialState, requestShip, restock, sell, type GachaState, type Prize } from "@/lib/gacha/engine";
 
 /** 이 기기 시간 기준 오늘 날짜 (YYYY-MM-DD) */
 export const todayString = () => {
@@ -30,6 +30,8 @@ type GachaContextValue = {
   convertPrizes: (uids: number[]) => void;
   /** 보관 카드를 발송 대기로 */
   requestShipping: (uids: number[]) => void;
+  /** 발송 대기를 취소하고 코인으로 환원 */
+  cancelShipping: (uids: number[]) => void;
   /** 발송 대기 카드를 발송 완료로 (데모 테스트용) */
   completeShipping: (uids: number[]) => void;
   /** 오늘 날짜 YYYY-MM-DD (화면이 뜨기 전엔 null) */
@@ -131,6 +133,11 @@ export default function GachaProvider({ children }: { children: ReactNode }) {
     requestShipping: (uids) => {
       setState((s) => requestShip(s, uids));
       say(`${uids.length}장을 발송 요청했어요 (데모)`);
+    },
+    cancelShipping: (uids) => {
+      const res = cancelShip(state, uids);
+      setState(res.state);
+      say(`발송을 취소하고 ${coinText(res.refunded)}로 환원했어요`);
     },
     completeShipping: (uids) => {
       setState((s) => completeShip(s, uids));

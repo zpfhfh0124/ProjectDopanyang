@@ -43,10 +43,12 @@ const EMPTY: Record<TabId, string> = {
  * 획득 상품 탭에서는 카드를 눌러 고른 뒤 아래 바에서 코인 전환이나 발송 요청을 한다.
  */
 export default function PrizeList() {
-  const { state, convertPrizes, requestShipping, completeShipping } = useGacha();
+  const { state, convertPrizes, requestShipping, cancelShipping, completeShipping } = useGacha();
   const [tab, setTab] = useState<TabId>("kept");
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [sort, setSort] = useState<SortId>("recent");
+  /** 발송 취소 확인 창을 띄운 카드 */
+  const [cancelUid, setCancelUid] = useState<number | null>(null);
 
   const items = sortPrizes(
     state.prizes.filter((p) => inTab(p, tab)),
@@ -170,11 +172,57 @@ export default function PrizeList() {
                     )}
                     <span className="truncate text-[11.5px] text-[var(--muted)]">{p.packName}</span>
                   </button>
+                  {tab === "pending" && (
+                    <button
+                      type="button"
+                      onClick={() => setCancelUid(p.uid)}
+                      className="mt-1 h-7 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11.5px] font-semibold text-[var(--tab-red)]"
+                    >
+                      발송 취소
+                    </button>
+                  )}
                 </li>
               );
             })}
           </ul>
         </>
+      )}
+
+      {/* 발송 취소 확인 창 */}
+      {cancelUid !== null && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0a0c18]/60 px-6"
+          role="dialog"
+          aria-modal
+          onClick={() => setCancelUid(null)}
+        >
+          <div className="gacha-pop w-full max-w-[320px] rounded-2xl bg-[var(--surface)] p-5 text-center" onClick={(e) => e.stopPropagation()}>
+            <p className="text-[15px] font-bold leading-relaxed text-[var(--text)]">
+              정말 취소하시겠습니까?
+              <br />
+              코인으로만 환원됩니다.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setCancelUid(null)}
+                className="h-11 flex-1 rounded-lg border border-[var(--border)] text-[14px] font-bold text-[var(--text)]"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  cancelShipping([cancelUid]);
+                  setCancelUid(null);
+                }}
+                className="h-11 flex-1 rounded-lg bg-[var(--tab-red)] text-[14px] font-bold text-white"
+              >
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 아래 바: 획득 상품 탭에서만. 하단 탭 바 바로 위에 고정 */}
