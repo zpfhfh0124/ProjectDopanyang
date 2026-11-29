@@ -39,9 +39,12 @@ export type GachaState = {
   settings?: Partial<DrawSettings>;
 };
 
-/** 뽑기 설정: 진동, 효과음, PUSH 알림, 연출 */
-export type DrawSettings = { vibration: boolean; sound: boolean; push: boolean; effects: boolean };
-export const DEFAULT_SETTINGS: DrawSettings = { vibration: true, sound: true, push: true, effects: true };
+/** 연출 보기 범위: 전체, 3등 이상, 2등 이상, 1등만 */
+export type EffectLevel = "all" | "rank3" | "rank2" | "rank1";
+
+/** 뽑기 설정: 진동, 효과음, PUSH 알림, 연출 범위 */
+export type DrawSettings = { vibration: boolean; sound: boolean; push: boolean; effectLevel: EffectLevel };
+export const DEFAULT_SETTINGS: DrawSettings = { vibration: true, sound: true, push: true, effectLevel: "all" };
 
 export const DEFAULT_NICKNAME = "도파냥 회원";
 /** 닉네임 최대 글자 수 */

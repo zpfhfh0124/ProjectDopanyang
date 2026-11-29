@@ -2,16 +2,24 @@
 
 import Link from "next/link";
 import { useGacha } from "@/components/gacha/GachaProvider";
-import { DEFAULT_SETTINGS, type DrawSettings } from "@/lib/gacha/engine";
+import { DEFAULT_SETTINGS, type EffectLevel } from "@/lib/gacha/engine";
 
-const ROWS: { key: keyof DrawSettings; label: string; desc: string }[] = [
+type ToggleKey = "vibration" | "sound" | "push";
+
+const ROWS: { key: ToggleKey; label: string; desc: string }[] = [
   { key: "vibration", label: "진동 설정", desc: "뽑기 결과가 나올 때 진동" },
   { key: "sound", label: "효과음 설정", desc: "뽑기와 버튼 효과음" },
   { key: "push", label: "PUSH 알림 설정", desc: "신규 팩, 이벤트, 발송 소식 알림" },
-  { key: "effects", label: "연출 설정", desc: "팩 개봉 연출 보기 (끄면 결과만 바로)" },
 ];
 
-/** 마이페이지 > 뽑기 설정: 켜고 끄는 스위치 4개. 지금은 저장만 되고 실제 동작은 아직 연결 전 */
+const EFFECT_OPTIONS: { value: EffectLevel; label: string }[] = [
+  { value: "all", label: "전체 보기" },
+  { value: "rank3", label: "3등 이상만 보기" },
+  { value: "rank2", label: "2등 이상만 보기" },
+  { value: "rank1", label: "1등만 보기" },
+];
+
+/** 마이페이지 > 뽑기 설정: 스위치 3개와 연출 범위 선택. 지금은 저장만 되고 실제 동작은 아직 연결 전 */
 export default function DrawSettingsView() {
   const { state, setSetting } = useGacha();
   const settings = { ...DEFAULT_SETTINGS, ...state.settings };
@@ -48,6 +56,33 @@ export default function DrawSettingsView() {
             </li>
           );
         })}
+        <li className="px-3.5 py-3">
+          <span className="block text-[14px] font-semibold text-[var(--text)]">연출 설정</span>
+          <span className="block text-[11.5px] text-[var(--muted)]">팩 개봉 연출을 볼 등수</span>
+          <div role="radiogroup" aria-label="연출 설정" className="mt-2 flex flex-col">
+            {EFFECT_OPTIONS.map((o) => {
+              const checked = settings.effectLevel === o.value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  onClick={() => setSetting("effectLevel", o.value)}
+                  className="flex items-center gap-2.5 py-2 text-left text-[13.5px] text-[var(--text)] active:opacity-60"
+                >
+                  <span
+                    aria-hidden
+                    className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-[var(--tab-red)]" : "border-[var(--border)]"}`}
+                  >
+                    {checked && <span className="size-2.5 rounded-full bg-[var(--tab-red)]" />}
+                  </span>
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+        </li>
       </ul>
     </section>
   );
