@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 import PrizeCard from "@/components/gacha/PrizeCard";
-import type { Prize } from "@/lib/gacha/engine";
+import { canCancelShip, type Prize } from "@/lib/gacha/engine";
 
 const TABS = [
   { id: "kept", label: "획득 상품" },
@@ -43,12 +43,22 @@ const EMPTY: Record<TabId, string> = {
  * 획득 상품 탭에서는 카드를 눌러 고른 뒤 아래 바에서 코인 전환이나 발송 요청을 한다.
  */
 export default function PrizeList() {
-  const { state, convertPrizes, requestShipping, cancelShipping, completeShipping } = useGacha();
+  const { state, convertPrizes, requestShipping, cancelShipping, skipShipHour, completeShipping } = useGacha();
   const [tab, setTab] = useState<TabId>("kept");
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [sort, setSort] = useState<SortId>("recent");
   /** 발송 취소 확인 창을 띄운 카드 */
   const [cancelUid, setCancelUid] = useState<number | null>(null);
+  // 발송 취소 가능 시간(1시간)을 화면에 반영하려고 30초마다 지금 시각을 갱신
+  // (미리 만든 페이지에 시각이 굳지 않게 화면이 뜬 뒤에 읽는다. 그 전엔 0 = 아직 모름 → 취소 가능으로 보임)
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+    // 카드 상태가 바뀔 때(발송 요청, 1시간 경과 테스트 등)도 바로 지금 시각으로 다시 계산
+  }, [state.prizes]);
 
   const items = sortPrizes(
     state.prizes.filter((p) => inTab(p, tab)),
@@ -76,7 +86,7 @@ export default function PrizeList() {
   };
 
   return (
-    <section className={tab === "kept" ? "pb-[150px]" : "pb-6"}>
+    <section className={tab === "kept" ? "pb-[150px]" : tab === "pending" ? "pb-[60px]" : "pb-6"}>
       {/* 위쪽 탭 (타이틀 바로 밑에 고정) */}
       <nav className="sticky top-[var(--header-h)] z-10 flex border-b border-[var(--border)] bg-[var(--bg)]" aria-label="획득 상품 구분">
         {TABS.map((t) => {
@@ -134,15 +144,24 @@ export default function PrizeList() {
       ) : (
         <>
           {tab === "pending" && (
-            <div className="flex items-center justify-between px-4 pt-3 text-[12px] text-[var(--muted)]">
-              <span>발송 준비 중이에요. 데모라 실제 배송은 없어요.</span>
-              <button
-                type="button"
-                onClick={() => completeShipping(items.map((p) => p.uid))}
-                className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text)]"
-              >
-                발송 완료 처리 (테스트)
-              </button>
+            <div className="px-4 pt-3 text-[12px] text-[var(--muted)]">
+              발송 준비 중이에요. 데모라 실제 배송은 없어요.
+              <div className="mt-2 flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={skipShipHour}
+                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text)]"
+                >
+                  1시간 경과 (테스트)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => completeShipping(items.map((p) => p.uid))}
+                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text)]"
+                >
+                  발송 완료 처리 (테스트)
+                </button>
+              </div>
             </div>
           )}
           <ul className="grid grid-cols-3 gap-2.5 px-4 pt-3">
@@ -172,15 +191,24 @@ export default function PrizeList() {
                     )}
                     <span className="truncate text-[11.5px] text-[var(--muted)]">{p.packName}</span>
                   </button>
-                  {tab === "pending" && (
-                    <button
-                      type="button"
-                      onClick={() => setCancelUid(p.uid)}
-                      className="mt-1 h-7 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11.5px] font-semibold text-[var(--tab-red)]"
-                    >
-                      발송 취소
-                    </button>
-                  )}
+                  {tab === "pending" &&
+                    (canCancelShip(p, now) ? (
+                      <button
+                        type="button"
+                        onClick={() => setCancelUid(p.uid)}
+                        className="mt-1 h-7 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11.5px] font-semibold text-[var(--tab-red)]"
+                      >
+                        발송 취소
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        className="mt-1 h-7 w-full cursor-not-allowed rounded-md border border-[var(--border)] bg-[var(--border)]/40 text-[11.5px] font-semibold text-[var(--muted)]"
+                      >
+                        발송 취소 불가
+                      </button>
+                    ))}
                 </li>
               );
             })}
@@ -222,6 +250,16 @@ export default function PrizeList() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 발송 대기 탭 주의사항: 하단 탭 바 바로 위에 고정 */}
+      {tab === "pending" && (
+        <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 mx-auto max-w-[480px] border-t border-[var(--border)] bg-white">
+          <p className="flex items-start gap-1.5 px-4 py-2.5 text-[11.5px] leading-snug text-[var(--muted)]">
+            <span aria-hidden className="text-[var(--tab-red)]">ⓘ</span>
+            1시간이 지나면 취소가 불가능하며, 상품 획득 후 1개월 동안 미발송 시 코인으로 환원됩니다. 발송까지 1 ~ 2주 이상이 소요될 수 있습니다.
+          </p>
         </div>
       )}
 
