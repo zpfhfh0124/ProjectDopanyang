@@ -27,6 +27,17 @@ export type Pack = {
   value: PerGrade;
   /** 직접 붙이는 필터 태그. 가격·방식·환원율 태그는 packTags()가 데이터로 계산해 더한다. */
   tags: string[];
+  /** 상세 화면 등급별 카드 목록. 없으면 lineupOf()가 임시 카드를 만든다. */
+  lineup?: Partial<Record<Grade, LineupCard[]>>;
+  /** 상세 화면에 이 팩만의 안내 (공통 주의사항 위에 나옴) */
+  notes?: string[];
+};
+
+/** 상세 화면에 보여 줄 카드 한 장. image 가 없으면 임시 카드 그림이 나온다. */
+export type LineupCard = {
+  name: string;
+  /** public 아래 경로. 예: "/cards/pack1/s-01.jpg" */
+  image?: string;
 };
 
 export const PACKS: Pack[] = [
@@ -41,6 +52,7 @@ export const PACKS: Pack[] = [
     stock: { S: 100, D: 1984 },
     value: { S: 1000, D: 50 },
     tags: ["신규"],
+    notes: ["처음 이용하는 분을 위한 저렴한 팩이에요."],
   },
   {
     id: 2,
@@ -77,10 +89,39 @@ export const PACKS: Pack[] = [
     stock: { S: 1, A: 5, B: 24, D: 60 },
     value: { S: 1800000, A: 1000000, B: 500000, D: 6000 },
     tags: ["이벤트", "소량 한정"],
+    notes: ["90장 한정 팩이에요. 1등은 단 1장뿐이에요.", "1인당 하루 10회까지만 뽑을 수 있어요 (출시 때 적용 예정)."],
   },
 ];
 
 export const getPack = (id: number) => PACKS.find((p) => p.id === id);
+
+/** 이 팩에 있는 등급 (S상부터). 상세 화면에선 차례대로 1등, 2등, 3등... */
+export const packGrades = (pack: Pack) => GRADES.filter((g) => pack.value[g] !== undefined);
+
+/** 등급 → 몇 등 (1부터) */
+export const rankOf = (pack: Pack, grade: Grade) => packGrades(pack).indexOf(grade) + 1;
+
+/** 임시 카드 종류 수: 높은 등급일수록 적게 */
+const PLACEHOLDER_KINDS = [3, 6, 8, 8, 8];
+
+/** 등급별 카드 목록. 데이터에 없으면 "1등 카드 1" 같은 임시 카드로 채운다. */
+export function lineupOf(pack: Pack, grade: Grade): LineupCard[] {
+  const given = pack.lineup?.[grade];
+  if (given?.length) return given;
+  const rank = rankOf(pack, grade);
+  const kinds = PLACEHOLDER_KINDS[rank - 1] ?? 8;
+  return Array.from({ length: kinds }, (_, i) => ({ name: `${rank}등 카드 ${i + 1}` }));
+}
+
+/** 모든 팩에 나오는 공통 주의사항 */
+export const COMMON_NOTES = [
+  "뽑은 카드는 획득 상품에 보관되고, 보관 중에 코인으로 전환하거나 배송을 신청할 수 있어요.",
+  "카드 그림은 예시예요. 실제 카드의 상태(흠집, 인쇄 차이 등)는 조금씩 다를 수 있어요.",
+  "재고 방식 팩은 남은 카드 중에서 뽑아서, 뽑힐 때마다 확률이 바뀌어요. 지금 확률은 '확률 보기'에서 볼 수 있어요.",
+  "한 번 뽑은 뒤에는 취소나 환불이 안 돼요.",
+  "남은 수량이 뽑으려는 횟수보다 적으면 그 횟수로는 뽑을 수 없어요.",
+  "만 19세 미만은 이용할 수 없어요.",
+];
 
 /** 등급별 확률(%). stock을 주면 그 남은 재고 기준, 없으면 처음 재고나 확률표 기준. */
 export function oddsOf(pack: Pack, stock: PerGrade | undefined = pack.stock): Record<Grade, number> {
