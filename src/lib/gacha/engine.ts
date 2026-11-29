@@ -41,7 +41,7 @@ export type GachaState = {
 
 export const DEFAULT_NICKNAME = "도파냥 회원";
 /** 닉네임 최대 글자 수 */
-export const NICKNAME_MAX = 12;
+export const NICKNAME_MAX = 10;
 
 /** 회원 등급: 누적 뽑기 횟수 기준 (데모 기준값) */
 export const TIERS = [
