@@ -12,17 +12,13 @@ const icons = {
       <path d="M12 8.5l1.1 2.2 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="currentColor" stroke="none" />
     </svg>
   ),
-  // RUSH: 번개
-  rush: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
-      <path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" />
-    </svg>
-  ),
-  // 스페셜: 리본 달린 상자
-  special: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
-      <rect x="4" y="9" width="16" height="11" rx="1.5" />
-      <path d="M3 9h18M12 9v11M12 9C10 5 6.5 5.5 7.5 7.5 8.3 9 12 9 12 9zM12 9c2-4 5.5-3.5 4.5-1.5C15.7 9 12 9 12 9z" />
+  // 게임: 게임 패드
+  game: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+      <path d="M7 7h10a4.5 4.5 0 014.4 5.4l-.9 4.4a2.3 2.3 0 01-4 1L14.6 16H9.4l-1.9 1.8a2.3 2.3 0 01-4-1l-.9-4.4A4.5 4.5 0 017 7z" />
+      <path d="M7.5 10.5v3M6 12h3" />
+      <circle cx="15.5" cy="11" r=".9" fill="currentColor" stroke="none" />
+      <circle cx="17.5" cy="13" r=".9" fill="currentColor" stroke="none" />
     </svg>
   ),
   // 획득 상품: 겹친 카드
@@ -43,8 +39,7 @@ const icons = {
 
 const TABS = [
   { href: "/", label: "오리파", icon: icons.oripa },
-  { href: "/rush", label: "RUSH", icon: icons.rush },
-  { href: "/special", label: "스페셜", icon: icons.special },
+  { href: "/game", label: "게임", icon: icons.game },
   { href: "/prizes", label: "획득 상품", icon: icons.prizes },
   { href: "/mypage", label: "마이페이지", icon: icons.mypage },
 ];
