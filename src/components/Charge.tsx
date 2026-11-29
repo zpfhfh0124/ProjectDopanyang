@@ -21,7 +21,6 @@ export default function ChargeView() {
   const [gold, setGold] = useState(GOLD_OPTIONS[0]);
   const [method, setMethod] = useState(PAY_METHODS[0]);
   const [agree, setAgree] = useState(false);
-  const [agreeRefund, setAgreeRefund] = useState(false);
 
   const supply = gold * BRONZE_PER_GOLD;
   const tax = supply * VAT;
@@ -95,11 +94,6 @@ export default function ChargeView() {
       </div>
 
       <label className="mx-4 mt-3 flex items-start gap-2 text-[13px] text-[var(--text)]">
-        <input type="checkbox" checked={agreeRefund} onChange={(e) => setAgreeRefund(e.target.checked)} className="mt-0.5 size-4 accent-[var(--tab-red)]" />
-        <span>환불 안내를 확인했습니다.</span>
-      </label>
-
-      <label className="mx-4 mt-2 flex items-start gap-2 text-[13px] text-[var(--text)]">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-4 accent-[var(--tab-red)]" />
         <span>
           다 읽고 동의합니다.{" "}
@@ -117,7 +111,7 @@ export default function ChargeView() {
         </div>
         <button
           type="button"
-          disabled={!agree || !agreeRefund}
+          disabled={!agree}
           onClick={() => charge(supply)}
           className="h-11 w-32 shrink-0 rounded-full bg-[var(--tab-red)] text-[15px] font-bold text-white active:opacity-70 disabled:opacity-40"
         >
