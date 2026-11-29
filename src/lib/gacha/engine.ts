@@ -12,6 +12,8 @@ export type Prize = {
   packName: string;
   grade: Grade;
   value: number;
+  /** 배송 상태. 없으면 아직 보관 중(획득 상품 탭). pending=발송 대기, done=발송 완료 */
+  ship?: "pending" | "done";
 };
 
 export type GachaState = {
@@ -140,11 +142,23 @@ export function draw(state: GachaState, pack: Pack, count: number, random: () =>
   };
 }
 
-/** 카드들을 코인으로 전환한다 (보관함에서 빠짐). */
+/** 카드들을 코인으로 전환한다 (보관함에서 빠짐). 배송 신청한 카드는 전환할 수 없다. */
 export function sell(state: GachaState, uids: number[]): GachaState {
-  const set = new Set(uids);
+  const set = new Set(state.prizes.filter((p) => uids.includes(p.uid) && !p.ship).map((p) => p.uid));
   const gained = state.prizes.filter((p) => set.has(p.uid)).reduce((sum, p) => sum + p.value, 0);
   return { ...state, points: state.points + gained, prizes: state.prizes.filter((p) => !set.has(p.uid)) };
+}
+
+/** 보관 중인 카드를 발송 대기로 옮긴다. */
+export function requestShip(state: GachaState, uids: number[]): GachaState {
+  const set = new Set(uids);
+  return { ...state, prizes: state.prizes.map((p) => (set.has(p.uid) && !p.ship ? { ...p, ship: "pending" } : p)) };
+}
+
+/** 발송 대기 카드를 발송 완료로 (데모용. 출시 땐 운영자가 서버에서 처리) */
+export function completeShip(state: GachaState, uids: number[]): GachaState {
+  const set = new Set(uids);
+  return { ...state, prizes: state.prizes.map((p) => (set.has(p.uid) && p.ship === "pending" ? { ...p, ship: "done" } : p)) };
 }
 
 export function restock(state: GachaState, pack: Pack): GachaState {
