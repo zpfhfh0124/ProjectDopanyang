@@ -21,6 +21,7 @@ export default function ChargeView() {
   const [gold, setGold] = useState(GOLD_OPTIONS[0]);
   const [method, setMethod] = useState(PAY_METHODS[0]);
   const [agree, setAgree] = useState(false);
+  const [agreeRefund, setAgreeRefund] = useState(false);
 
   const supply = gold * BRONZE_PER_GOLD;
   const tax = supply * VAT;
@@ -88,7 +89,21 @@ export default function ChargeView() {
         })}
       </ul>
 
-      <label className="mx-4 mt-4 flex items-start gap-2 text-[13px] text-[var(--text)]">
+      <div className="mx-4 mt-4 rounded-[12px] bg-[var(--surface)] px-3.5 py-3 text-[12px] leading-relaxed text-[var(--muted)]">
+        <p className="mb-1 text-[13px] font-bold text-[var(--text)]">환불 안내</p>
+        <ul className="list-disc space-y-0.5 pl-4">
+          <li>구매 후 7일 이내, 사용하지 않은 코인은 환불할 수 있어요.</li>
+          <li>뽑기 등에 이미 사용한 코인과 이벤트로 받은 무료 코인은 환불할 수 없어요.</li>
+          <li>구매 후 7일이 지난 미사용 코인은 수수료 10%를 뺀 금액으로 환불돼요.</li>
+        </ul>
+      </div>
+
+      <label className="mx-4 mt-3 flex items-start gap-2 text-[13px] text-[var(--text)]">
+        <input type="checkbox" checked={agreeRefund} onChange={(e) => setAgreeRefund(e.target.checked)} className="mt-0.5 size-4 accent-[var(--tab-red)]" />
+        <span>환불 안내를 확인했습니다.</span>
+      </label>
+
+      <label className="mx-4 mt-2 flex items-start gap-2 text-[13px] text-[var(--text)]">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-4 accent-[var(--tab-red)]" />
         <span>
           다 읽고 동의합니다.{" "}
@@ -106,7 +121,7 @@ export default function ChargeView() {
         </div>
         <button
           type="button"
-          disabled={!agree}
+          disabled={!agree || !agreeRefund}
           onClick={() => charge(supply)}
           className="h-11 w-32 shrink-0 rounded-full bg-[var(--tab-red)] text-[15px] font-bold text-white active:opacity-70 disabled:opacity-40"
         >
