@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
 import type { Pack } from "@/data/packs";
@@ -24,8 +25,13 @@ export default function PackCard({ pack }: { pack: Pack }) {
 
   return (
     <article className="overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--surface)]">
-      {/* 팩 그림: public/packs/ 의 파일. 바꾸려면 data/packs.ts 의 art 값을 고친다 */}
-      <div className="relative aspect-[1402/1122] w-full overflow-hidden" style={{ background: pack.themeColor }}>
+      {/* 팩 그림: public/packs/ 의 파일. 바꾸려면 data/packs.ts 의 art 값을 고친다. 누르면 상세 화면 */}
+      <Link
+        href={`/pack/${pack.id}`}
+        aria-label={`${pack.name} 상세 보기`}
+        className="relative block aspect-[1402/1122] w-full overflow-hidden active:opacity-90"
+        style={{ background: pack.themeColor }}
+      >
         <Image
           src={pack.art}
           alt={`${pack.name} 팩 그림`}
@@ -39,11 +45,13 @@ export default function PackCard({ pack }: { pack: Pack }) {
             매진
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="flex flex-col gap-2 px-3.5 py-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold leading-[26px] text-[var(--text)]">{pack.name}</h3>
+          <h3 className="text-base font-bold leading-[26px] text-[var(--text)]">
+            <Link href={`/pack/${pack.id}`}>{pack.name}</Link>
+          </h3>
           <button
             type="button"
             onClick={() => showOdds(pack)}
