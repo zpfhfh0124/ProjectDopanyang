@@ -183,8 +183,10 @@ function TierSection({
   left?: number;
 }) {
   const cards = lineupOf(pack, grade);
-  // 1등은 크게 2줄, 2등은 3줄, 그 아래는 4줄
-  const cols = rank === 1 ? "grid-cols-2" : rank === 2 ? "grid-cols-3" : "grid-cols-4";
+  // 1등은 한 줄에 2장, 2등은 3장, 그 아래는 4장. 마지막 줄이 덜 차면 가운데 정렬
+  const cols = rank === 1 ? 2 : rank === 2 ? 3 : 4;
+  const gap = 8;
+  const width = `calc((100% - ${gap * (cols - 1)}px) / ${cols})`;
   const value = pack.value[grade] ?? 0;
 
   return (
@@ -204,9 +206,11 @@ function TierSection({
           </span>
         </div>
       </div>
-      <div className={`mt-3 grid gap-2 ${cols}`}>
+      <div className="mt-3 flex flex-wrap justify-center" style={{ gap }}>
         {cards.map((c) => (
-          <CardTile key={c.name} card={c} grade={grade} rank={rank} big={rank === 1} />
+          <div key={c.name} style={{ width }}>
+            <CardTile card={c} grade={grade} rank={rank} big={rank === 1} />
+          </div>
         ))}
       </div>
     </section>
