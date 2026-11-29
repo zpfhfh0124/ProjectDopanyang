@@ -230,7 +230,7 @@ export default function PrizeList() {
         <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 mx-auto max-w-[480px] border-t border-[var(--border)] bg-white">
           <p className="flex items-start gap-1.5 px-4 py-2.5 text-[11.5px] leading-snug text-[var(--muted)]">
             <span aria-hidden className="text-[var(--tab-red)]">ⓘ</span>
-            1시간이 지나면 취소가 불가능하며, 상품 획득 후 1개월 동안 미발송 시 코인으로 환원됩니다.
+            1시간이 지나면 취소가 불가능하며, 상품 획득 후 1개월 동안 미발송 시 코인으로 환원됩니다. 발송까지 1 ~ 2주 이상이 소요될 수 있습니다.
           </p>
         </div>
       )}
