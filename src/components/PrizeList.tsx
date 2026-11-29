@@ -76,7 +76,7 @@ export default function PrizeList() {
   };
 
   return (
-    <section className={tab === "kept" ? "pb-[150px]" : "pb-6"}>
+    <section className={tab === "kept" ? "pb-[150px]" : tab === "pending" ? "pb-[60px]" : "pb-6"}>
       {/* 위쪽 탭 (타이틀 바로 밑에 고정) */}
       <nav className="sticky top-[var(--header-h)] z-10 flex border-b border-[var(--border)] bg-[var(--bg)]" aria-label="획득 상품 구분">
         {TABS.map((t) => {
@@ -222,6 +222,16 @@ export default function PrizeList() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 발송 대기 탭 주의사항: 하단 탭 바 바로 위에 고정 */}
+      {tab === "pending" && (
+        <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 mx-auto max-w-[480px] border-t border-[var(--border)] bg-white">
+          <p className="flex items-start gap-1.5 px-4 py-2.5 text-[11.5px] leading-snug text-[var(--muted)]">
+            <span aria-hidden className="text-[var(--tab-red)]">ⓘ</span>
+            1시간이 지나면 취소가 불가능하며, 상품 획득 후 1개월 동안 미발송 시 코인으로 환원됩니다.
+          </p>
         </div>
       )}
 
