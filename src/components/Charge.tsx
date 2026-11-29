@@ -98,7 +98,7 @@ export default function ChargeView() {
         <span>
           다 읽고 동의합니다.{" "}
           <Link href="/mypage/terms" className="font-semibold text-[var(--tab-red)] underline">이용약관</Link> 및{" "}
-          <Link href="/mypage/privacy" className="font-semibold text-[var(--tab-red)] underline">개인정보처리방침</Link>
+          <Link href="/mypage/privacy" className="font-semibold text-[var(--tab-red)] underline">개인정보처리방침</Link> 등
         </span>
       </label>
 
