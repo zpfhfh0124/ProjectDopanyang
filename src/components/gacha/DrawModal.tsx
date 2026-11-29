@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
-import { GRADES, type Pack } from "@/data/packs";
+import { packGrades, rankOf, type Pack } from "@/data/packs";
 import type { Prize } from "@/lib/gacha/engine";
 import PrizeCard, { GRADE_STYLE } from "./PrizeCard";
 
@@ -12,7 +12,8 @@ const PACK_MS = 1300; // 팩 흔들림 → 개봉까지
  * 개봉 연출과 결과 화면.
  * 1) 팩이 흔들리다 빛나며 열린다 (누르면 바로 열림)
  * 2) 카드가 한 장씩 뒤집힌다 (모두 열기로 건너뛰기). S상이 나오면 섬광
- * 3) 보관하기 / 코인으로 전환
+ * 3) 다 열리면 등수별(1등, 2등...)로 묶어 보여 준다
+ * 4) 보관하기 / 코인으로 전환
  */
 export default function DrawModal({
   pack,
@@ -60,7 +61,14 @@ export default function DrawModal({
   const size = count === 1 ? "lg" : count <= 10 ? "md" : "sm";
   // 등급별 장 수: 이미 뒤집힌 카드만 센다 (미리 S상이 있는지 들키지 않게)
   const opened = results.slice(0, shown);
-  const counts = GRADES.map((g) => ({ g, n: opened.filter((p) => p.grade === g).length })).filter((x) => x.n > 0);
+  const counts = packGrades(pack)
+    .map((g) => ({ g, n: opened.filter((p) => p.grade === g).length }))
+    .filter((x) => x.n > 0);
+  // 다 열린 뒤: 등수별 묶음 (1등부터)
+  const groups = packGrades(pack)
+    .map((g) => ({ g, rank: rankOf(pack, g), items: results.filter((p) => p.grade === g) }))
+    .filter((x) => x.items.length > 0);
+  const gridCls = count === 1 ? "mx-auto w-[170px] grid-cols-1 py-4" : count <= 10 ? "grid-cols-5 gap-2" : "grid-cols-10 gap-1";
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0a0c18]/80 backdrop-blur-sm" role="dialog" aria-modal>
@@ -93,7 +101,7 @@ export default function DrawModal({
                     className="rounded-full px-2 py-0.5 text-[11.5px] font-bold text-white"
                     style={{ background: GRADE_STYLE[g] }}
                   >
-                    {g}상 {n}
+                    {rankOf(pack, g)}등 {n}
                   </span>
                 ))}
               </div>
@@ -110,15 +118,28 @@ export default function DrawModal({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
-            <div
-              className={`grid ${
-                count === 1 ? "mx-auto w-[170px] grid-cols-1 py-4" : count <= 10 ? "grid-cols-5 gap-2" : "grid-cols-10 gap-1"
-              }`}
-            >
-              {results.map((p, i) => (
-                <PrizeCard key={p.uid} grade={p.grade} value={p.value} revealed={i < shown} size={size} />
-              ))}
-            </div>
+            {allShown && count > 1 ? (
+              <div className="flex flex-col gap-4">
+                {groups.map(({ g, rank, items }) => (
+                  <section key={g} aria-label={`${rank}등`}>
+                    <h3 className="mb-1.5 text-[15px] font-bold text-[var(--text)]">
+                      {rank}등 <span className="text-[12px] font-normal text-[var(--muted)]">({items.length})</span>
+                    </h3>
+                    <div className={`grid ${gridCls}`}>
+                      {items.map((p) => (
+                        <PrizeCard key={p.uid} grade={p.grade} value={p.value} revealed size={size} rank={rank} />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div className={`grid ${gridCls}`}>
+                {results.map((p, i) => (
+                  <PrizeCard key={p.uid} grade={p.grade} value={p.value} revealed={i < shown} size={size} rank={rankOf(pack, p.grade)} />
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="border-t border-[var(--border)] px-4 pb-4 pt-3">

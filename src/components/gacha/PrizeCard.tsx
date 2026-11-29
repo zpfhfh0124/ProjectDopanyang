@@ -19,7 +19,10 @@ export default function PrizeCard({
   value,
   revealed,
   size,
+  rank,
 }: {
+  /** 이 팩에서 몇 등인지. 있으면 등급 글자 대신 "1등"처럼 보인다 */
+  rank?: number;
   grade: Grade;
   value: number;
   revealed: boolean;
@@ -45,13 +48,15 @@ export default function PrizeCard({
               size === "lg" ? "text-6xl" : size === "md" ? "text-2xl" : "text-[11px]"
             }`}
           >
-            {grade}
+            {rank ? (size === "sm" ? rank : `${rank}등`) : grade}
           </div>
           {size !== "sm" && (
             <>
-              <div className={`relative font-bold opacity-90 ${size === "lg" ? "mt-1 text-base" : "text-[10px]"}`}>
-                {grade}상
-              </div>
+              {!rank && (
+                <div className={`relative font-bold opacity-90 ${size === "lg" ? "mt-1 text-base" : "text-[10px]"}`}>
+                  {grade}상
+                </div>
+              )}
               <div className={`relative font-semibold opacity-90 ${size === "lg" ? "mt-3 text-sm" : "mt-0.5 text-[9px]"}`}>
                 <CoinAmount amount={value} size={size === "lg" ? 14 : 9} className={size === "lg" ? "gap-1" : "gap-0.5"} />
               </div>
