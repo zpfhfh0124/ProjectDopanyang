@@ -155,16 +155,13 @@ export function requestShip(state: GachaState, uids: number[]): GachaState {
   return { ...state, prizes: state.prizes.map((p) => (set.has(p.uid) && !p.ship ? { ...p, ship: "pending" } : p)) };
 }
 
-/** 발송 대기를 취소해 다시 보관 중으로 */
-export function cancelShip(state: GachaState, uids: number[]): GachaState {
-  const set = new Set(uids);
+/** 발송 대기를 취소한다. 카드는 보관함으로 돌아가지 않고 코인(포인트)으로만 환원된다. */
+export function cancelShip(state: GachaState, uids: number[]): { state: GachaState; refunded: number } {
+  const set = new Set(state.prizes.filter((p) => uids.includes(p.uid) && p.ship === "pending").map((p) => p.uid));
+  const refunded = state.prizes.filter((p) => set.has(p.uid)).reduce((sum, p) => sum + p.value, 0);
   return {
-    ...state,
-    prizes: state.prizes.map((p) => {
-      if (!set.has(p.uid) || p.ship !== "pending") return p;
-      const { ship: _ship, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
-      return rest;
-    }),
+    refunded,
+    state: { ...state, points: state.points + refunded, prizes: state.prizes.filter((p) => !set.has(p.uid)) },
   };
 }
 

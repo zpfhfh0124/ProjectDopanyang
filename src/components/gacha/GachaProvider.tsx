@@ -30,7 +30,7 @@ type GachaContextValue = {
   convertPrizes: (uids: number[]) => void;
   /** 보관 카드를 발송 대기로 */
   requestShipping: (uids: number[]) => void;
-  /** 발송 대기를 취소해 획득 상품으로 되돌림 */
+  /** 발송 대기를 취소하고 코인으로 환원 */
   cancelShipping: (uids: number[]) => void;
   /** 발송 대기 카드를 발송 완료로 (데모 테스트용) */
   completeShipping: (uids: number[]) => void;
@@ -135,8 +135,9 @@ export default function GachaProvider({ children }: { children: ReactNode }) {
       say(`${uids.length}장을 발송 요청했어요 (데모)`);
     },
     cancelShipping: (uids) => {
-      setState((s) => cancelShip(s, uids));
-      say(`${uids.length}장 발송을 취소했어요. 획득 상품으로 돌아갔어요`);
+      const res = cancelShip(state, uids);
+      setState(res.state);
+      say(`발송을 취소하고 ${coinText(res.refunded)}로 환원했어요`);
     },
     completeShipping: (uids) => {
       setState((s) => completeShip(s, uids));
