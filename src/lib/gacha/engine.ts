@@ -155,6 +155,19 @@ export function requestShip(state: GachaState, uids: number[]): GachaState {
   return { ...state, prizes: state.prizes.map((p) => (set.has(p.uid) && !p.ship ? { ...p, ship: "pending" } : p)) };
 }
 
+/** 발송 대기를 취소해 다시 보관 중으로 */
+export function cancelShip(state: GachaState, uids: number[]): GachaState {
+  const set = new Set(uids);
+  return {
+    ...state,
+    prizes: state.prizes.map((p) => {
+      if (!set.has(p.uid) || p.ship !== "pending") return p;
+      const { ship: _ship, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+      return rest;
+    }),
+  };
+}
+
 /** 발송 대기 카드를 발송 완료로 (데모용. 출시 땐 운영자가 서버에서 처리) */
 export function completeShip(state: GachaState, uids: number[]): GachaState {
   const set = new Set(uids);

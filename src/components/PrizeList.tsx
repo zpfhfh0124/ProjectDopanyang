@@ -43,7 +43,7 @@ const EMPTY: Record<TabId, string> = {
  * 획득 상품 탭에서는 카드를 눌러 고른 뒤 아래 바에서 코인 전환이나 발송 요청을 한다.
  */
 export default function PrizeList() {
-  const { state, convertPrizes, requestShipping, completeShipping } = useGacha();
+  const { state, convertPrizes, requestShipping, cancelShipping, completeShipping } = useGacha();
   const [tab, setTab] = useState<TabId>("kept");
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [sort, setSort] = useState<SortId>("recent");
@@ -170,6 +170,15 @@ export default function PrizeList() {
                     )}
                     <span className="truncate text-[11.5px] text-[var(--muted)]">{p.packName}</span>
                   </button>
+                  {tab === "pending" && (
+                    <button
+                      type="button"
+                      onClick={() => cancelShipping([p.uid])}
+                      className="mt-1 h-7 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11.5px] font-semibold text-[var(--tab-red)]"
+                    >
+                      발송 취소
+                    </button>
+                  )}
                 </li>
               );
             })}
