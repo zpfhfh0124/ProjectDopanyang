@@ -51,7 +51,7 @@ export const PACKS: Pack[] = [
     art: "/packs/pack1.svg",
     stock: { S: 100, D: 1984 },
     value: { S: 1000, D: 50 },
-    tags: ["신규", "라스트 원"],
+    tags: ["신규", "라스트 원", "10배"],
     notes: ["처음 이용하는 분을 위한 저렴한 팩이에요."],
   },
   {
@@ -64,7 +64,7 @@ export const PACKS: Pack[] = [
     art: "/packs/pack2.svg",
     stock: { S: 100, D: 567 },
     value: { S: 50000, D: 2400 },
-    tags: ["이벤트", "BOX 1일 1회 한정"],
+    tags: ["이벤트", "BOX", "1일 1회 한정"],
   },
   {
     id: 3,
@@ -150,9 +150,11 @@ export const FILTER_TAGS = [
   "10실버 이하",
   "10골드 이상",
   "1/2 확률",
-  "BOX 1일 1회 한정",
+  "BOX",
+  "1일 1회 한정",
   "라스트 원",
   "랭크 전용",
+  "10배",
 ] as const;
 
 /** 팩에 붙은 태그 전체: 직접 붙인 태그 + 가격으로 계산한 태그 */
