@@ -14,7 +14,16 @@ export type Prize = {
   value: number;
   /** 배송 상태. 없으면 아직 보관 중(획득 상품 탭). pending=발송 대기, done=발송 완료 */
   ship?: "pending" | "done";
+  /** 발송 요청한 시각 (ms). 이 시각부터 SHIP_CANCEL_MS 안에만 취소할 수 있다 */
+  shipAt?: number;
 };
+
+/** 발송 요청 후 취소할 수 있는 시간: 1시간 */
+export const SHIP_CANCEL_MS = 60 * 60 * 1000;
+
+/** 지금 발송 취소할 수 있는지. 요청 시각이 없는 옛 데이터는 취소 가능으로 본다. */
+export const canCancelShip = (p: Prize, now: number) =>
+  p.ship === "pending" && (p.shipAt === undefined || now - p.shipAt < SHIP_CANCEL_MS);
 
 export type GachaState = {
   points: number;
@@ -150,14 +159,18 @@ export function sell(state: GachaState, uids: number[]): GachaState {
 }
 
 /** 보관 중인 카드를 발송 대기로 옮긴다. */
-export function requestShip(state: GachaState, uids: number[]): GachaState {
+export function requestShip(state: GachaState, uids: number[], now: number): GachaState {
   const set = new Set(uids);
-  return { ...state, prizes: state.prizes.map((p) => (set.has(p.uid) && !p.ship ? { ...p, ship: "pending" } : p)) };
+  return {
+    ...state,
+    prizes: state.prizes.map((p) => (set.has(p.uid) && !p.ship ? { ...p, ship: "pending", shipAt: now } : p)),
+  };
 }
 
 /** 발송 대기를 취소한다. 카드는 보관함으로 돌아가지 않고 코인으로만 환원된다. */
-export function cancelShip(state: GachaState, uids: number[]): { state: GachaState; refunded: number } {
-  const set = new Set(state.prizes.filter((p) => uids.includes(p.uid) && p.ship === "pending").map((p) => p.uid));
+export function cancelShip(state: GachaState, uids: number[], now: number): { state: GachaState; refunded: number } {
+  // 요청 후 1시간이 지난 카드는 취소되지 않는다
+  const set = new Set(state.prizes.filter((p) => uids.includes(p.uid) && canCancelShip(p, now)).map((p) => p.uid));
   const refunded = state.prizes.filter((p) => set.has(p.uid)).reduce((sum, p) => sum + p.value, 0);
   return {
     refunded,

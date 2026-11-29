@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 import PrizeCard from "@/components/gacha/PrizeCard";
-import type { Prize } from "@/lib/gacha/engine";
+import { canCancelShip, type Prize } from "@/lib/gacha/engine";
 
 const TABS = [
   { id: "kept", label: "획득 상품" },
@@ -49,6 +49,15 @@ export default function PrizeList() {
   const [sort, setSort] = useState<SortId>("recent");
   /** 발송 취소 확인 창을 띄운 카드 */
   const [cancelUid, setCancelUid] = useState<number | null>(null);
+  // 발송 취소 가능 시간(1시간)을 화면에 반영하려고 30초마다 지금 시각을 갱신
+  // (미리 만든 페이지에 시각이 굳지 않게 화면이 뜬 뒤에 읽는다. 그 전엔 0 = 아직 모름 → 취소 가능으로 보임)
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const items = sortPrizes(
     state.prizes.filter((p) => inTab(p, tab)),
@@ -172,15 +181,24 @@ export default function PrizeList() {
                     )}
                     <span className="truncate text-[11.5px] text-[var(--muted)]">{p.packName}</span>
                   </button>
-                  {tab === "pending" && (
-                    <button
-                      type="button"
-                      onClick={() => setCancelUid(p.uid)}
-                      className="mt-1 h-7 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11.5px] font-semibold text-[var(--tab-red)]"
-                    >
-                      발송 취소
-                    </button>
-                  )}
+                  {tab === "pending" &&
+                    (canCancelShip(p, now) ? (
+                      <button
+                        type="button"
+                        onClick={() => setCancelUid(p.uid)}
+                        className="mt-1 h-7 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11.5px] font-semibold text-[var(--tab-red)]"
+                      >
+                        발송 취소
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        className="mt-1 h-7 w-full cursor-not-allowed rounded-md border border-[var(--border)] bg-[var(--border)]/40 text-[11.5px] font-semibold text-[var(--muted)]"
+                      >
+                        발송 취소 불가
+                      </button>
+                    ))}
                 </li>
               );
             })}

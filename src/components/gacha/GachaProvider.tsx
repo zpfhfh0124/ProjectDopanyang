@@ -131,11 +131,12 @@ export default function GachaProvider({ children }: { children: ReactNode }) {
     },
     notify: say,
     requestShipping: (uids) => {
-      setState((s) => requestShip(s, uids));
+      setState((s) => requestShip(s, uids, Date.now()));
       say(`${uids.length}장을 발송 요청했어요 (데모)`);
     },
     cancelShipping: (uids) => {
-      const res = cancelShip(state, uids);
+      const res = cancelShip(state, uids, Date.now());
+      if (res.refunded === 0 && res.state.prizes.length === state.prizes.length) return say("발송 요청 후 1시간이 지나 취소할 수 없어요.");
       setState(res.state);
       say(`발송을 취소하고 ${coinText(res.refunded)}로 환원했어요`);
     },
