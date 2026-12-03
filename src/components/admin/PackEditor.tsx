@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { GRADE_STYLE } from "@/components/gacha/PrizeCard";
 import { CATEGORIES, FILTER_TAGS, GRADES, type Grade, type LineupCard, type Pack } from "@/data/packs";
 import { validatePack } from "@/lib/catalog/store";
+import NotionPicker from "./NotionPicker";
 import { CoinInput, Field, ImagePicker, NumField, SmallButton, inputCls } from "./fields";
 
 /** 가격으로 자동으로 붙는 태그라 직접 고르지 않는다 */
@@ -58,6 +59,8 @@ export default function PackEditor({
   const [rows, setRows] = useState<Row[]>(() => toRows(initial));
   const [notes, setNotes] = useState((initial.notes ?? []).join("\n"));
   const [errors, setErrors] = useState<string[]>([]);
+  /** 노션 고르기 창을 연 등수 (rows 의 순서) */
+  const [picking, setPicking] = useState<number | null>(null);
 
   const set = <K extends keyof Pack>(k: K, v: Pack[K]) => setBase((b) => ({ ...b, [k]: v }));
   const setRow = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -288,7 +291,10 @@ export default function PackEditor({
                 </div>
               </div>
             ))}
-            <SmallButton onClick={() => setRow(i, { cards: [...r.cards, { name: "" }] })}>+ 카드 추가</SmallButton>
+            <div className="grid grid-cols-2 gap-1.5">
+              <SmallButton onClick={() => setRow(i, { cards: [...r.cards, { name: "" }] })}>+ 카드 직접 추가</SmallButton>
+              <SmallButton onClick={() => setPicking(i)}>노션에서 고르기</SmallButton>
+            </div>
           </div>
         </Card>
       ))}
@@ -307,6 +313,21 @@ export default function PackEditor({
           <textarea className={`${inputCls} h-24 py-2`} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
       </Card>
+
+      {picking !== null && rows[picking] && (
+        <NotionPicker
+          grade={rows[picking].grade}
+          rank={picking + 1}
+          existing={rows[picking].cards}
+          stockMode={mode === "stock"}
+          onClose={() => setPicking(null)}
+          onAdd={(cards, addStock) => {
+            const r = rows[picking];
+            setRow(picking, { cards: [...r.cards.filter((c) => c.name.trim()), ...cards], count: r.count + addStock });
+            setPicking(null);
+          }}
+        />
+      )}
 
       {/* 저장·취소: 하단 메뉴 바로 위에 고정 */}
       <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[480px] gap-2 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3">

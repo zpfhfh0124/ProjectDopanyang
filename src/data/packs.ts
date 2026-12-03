@@ -40,6 +40,8 @@ export type LineupCard = {
   name: string;
   /** public 아래 경로. 예: "/cards/pack1/s-01.jpg" */
   image?: string;
+  /** 노션 '경품 목록'에서 가져온 카드면 그 페이지 id */
+  notionId?: string;
 };
 
 export const PACKS: Pack[] = [
