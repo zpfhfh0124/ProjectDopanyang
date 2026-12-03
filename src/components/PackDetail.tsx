@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 import { GRADE_STYLE } from "@/components/gacha/PrizeCard";
@@ -16,7 +17,7 @@ const DRAW_BUTTONS = [
   { count: 100, label: "100회 뽑기", className: "bg-[#111111]" },
 ];
 
-/** 팩 상세 화면: 배너, 이름, 안내, 등수별 카드, 주의사항. 가격·남은 수량·뽑기 버튼은 하단 고정 */
+/** 팩 상세 화면: 배너, 이름, 안내, 등수별 카드, 주의사항. 가격·남은 수량·뽑기 버튼은 스크롤하면 하단 고정 */
 export default function PackDetail({ packId }: { packId: number }) {
   const pack = getPack(packId)!;
   const { state, busy, startDraw, showOdds, restockPack } = useGacha();
@@ -25,6 +26,71 @@ export default function PackDetail({ packId }: { packId: number }) {
   const ratio = pack.total > 0 ? ps.left / pack.total : 0;
   const soldOut = ps.left <= 0;
   const grades = packGrades(pack);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [docked, setDocked] = useState(false);
+
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setDocked(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // 가격·남은 수량·뽑기 영역. 처음엔 이름 아래 제자리에 있다가, 스크롤로 화면 위로 지나가면 하단에 고정돼 올라온다
+  const panel = (
+    <>
+      <div className="flex items-end justify-between">
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-[13px] text-[var(--muted)]">1회</span>
+          <CoinAmount amount={pack.price} size={20} className="text-[22px] font-extrabold text-[var(--text)]" />
+          <span className="text-[12px] text-[var(--muted)]">({wonText(pack.price)})</span>
+        </div>
+      </div>
+
+      <div>
+        <div className="h-2 overflow-hidden rounded bg-[var(--border)]">
+          <div className="h-full rounded bg-[var(--accent)] transition-[width]" style={{ width: `${ratio * 100}%` }} />
+        </div>
+        <div className="mt-1 flex justify-between text-[12.5px] text-[var(--muted)]">
+          <span>남은 수량</span>
+          <span className="tabular-nums">
+            {num(ps.left)} / {num(pack.total)}
+          </span>
+        </div>
+      </div>
+
+      {soldOut ? (
+        <button
+          type="button"
+          onClick={() => restockPack(pack)}
+          className="h-12 rounded-lg border border-[var(--border)] text-[15px] font-bold text-[var(--text)]"
+        >
+          재입고 (테스트)
+        </button>
+      ) : (
+        <div className="flex h-12 gap-2">
+          {DRAW_BUTTONS.map((b) => {
+            const blocked = checkDraw(state, pack, b.count);
+            return (
+              <button
+                key={b.count}
+                type="button"
+                disabled={busy}
+                onClick={() => startDraw(pack, b.count)}
+                title={blocked === "SOLD_OUT" ? "남은 수량이 부족해요" : blocked ? "코인이 부족해요" : undefined}
+                className={`flex-1 rounded-lg text-[14px] font-bold text-white active:brightness-90 ${b.className} ${
+                  blocked ? "opacity-40" : ""
+                }`}
+              >
+                {b.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="pb-[164px]">
@@ -53,7 +119,7 @@ export default function PackDetail({ packId }: { packId: number }) {
         )}
       </div>
 
-      {/* 이름 */}
+      {/* 이름·가격·수량·뽑기 */}
       <section className="flex flex-col gap-2.5 bg-[var(--surface)] px-4 py-4">
         <div className="flex flex-wrap gap-1">
           {packTags(pack).map((t) => (
@@ -75,7 +141,9 @@ export default function PackDetail({ packId }: { packId: number }) {
             확률 보기
           </button>
         </div>
-
+        <div ref={panelRef} className="flex flex-col gap-2.5">
+          {panel}
+        </div>
       </section>
 
       {/* 안내 */}
@@ -115,57 +183,16 @@ export default function PackDetail({ packId }: { packId: number }) {
         </p>
       </section>
 
-      {/* 가격·남은 수량·뽑기: 스크롤해도 하단 메뉴 바로 위에 고정 */}
-      <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[480px] flex-col gap-2.5 border-t border-[var(--border)] bg-[var(--surface)] px-4 pb-3 pt-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
-        <div className="flex items-end justify-between">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[13px] text-[var(--muted)]">1회</span>
-            <CoinAmount amount={pack.price} size={20} className="text-[22px] font-extrabold text-[var(--text)]" />
-            <span className="text-[12px] text-[var(--muted)]">({wonText(pack.price)})</span>
-          </div>
-        </div>
 
-        <div>
-          <div className="h-2 overflow-hidden rounded bg-[var(--border)]">
-            <div className="h-full rounded bg-[var(--accent)] transition-[width]" style={{ width: `${ratio * 100}%` }} />
-          </div>
-          <div className="mt-1 flex justify-between text-[12.5px] text-[var(--muted)]">
-            <span>남은 수량</span>
-            <span className="tabular-nums">
-              {num(ps.left)} / {num(pack.total)}
-            </span>
-          </div>
-        </div>
-
-        {soldOut ? (
-          <button
-            type="button"
-            onClick={() => restockPack(pack)}
-            className="h-12 rounded-lg border border-[var(--border)] text-[15px] font-bold text-[var(--text)]"
-          >
-            재입고 (테스트)
-          </button>
-        ) : (
-          <div className="flex h-12 gap-2">
-            {DRAW_BUTTONS.map((b) => {
-              const blocked = checkDraw(state, pack, b.count);
-              return (
-                <button
-                  key={b.count}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => startDraw(pack, b.count)}
-                  title={blocked === "SOLD_OUT" ? "남은 수량이 부족해요" : blocked ? "코인이 부족해요" : undefined}
-                  className={`flex-1 rounded-lg text-[14px] font-bold text-white active:brightness-90 ${b.className} ${
-                    blocked ? "opacity-40" : ""
-                  }`}
-                >
-                  {b.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      {/* 제자리 영역이 화면 위로 지나가면 하단 메뉴 바로 위에 고정 */}
+      <div
+        aria-hidden={!docked}
+        inert={!docked}
+        className={`fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[480px] flex-col gap-2.5 border-t border-[var(--border)] bg-[var(--surface)] px-4 pb-3 pt-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] transition-transform duration-300 ${
+          docked ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+var(--bottom-nav-h))]"
+        }`}
+      >
+        {panel}
       </div>
     </div>
   );
