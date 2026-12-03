@@ -4,7 +4,7 @@
 // 출시 때는 load()/saveCatalog() 만 서버 요청으로 바꾸면 화면 코드는 그대로 둘 수 있다.
 
 import { useSyncExternalStore } from "react";
-import { GRADES, PACKS, type Pack } from "@/data/packs";
+import { GRADES, MAX_RANKS, PACKS, normalizePack, type Pack } from "@/data/packs";
 
 const KEY = "dopanyang.catalog.v1";
 
@@ -111,6 +111,7 @@ export function validatePack(p: Pack): string[] {
   }
   const grades = GRADES.filter((g) => p.value[g] !== undefined);
   if (grades.length === 0) errors.push(`${label}: 등수가 하나도 없어요.`);
+  if (grades.length > MAX_RANKS) errors.push(`${label}: 등수는 ${MAX_RANKS}등까지만 둘 수 있어요.`);
   for (const g of grades) {
     if (!((p.value[g] ?? -1) >= 0)) errors.push(`${label}: 전환가는 0 이상이어야 해요.`);
   }
@@ -135,7 +136,9 @@ export function parseCatalog(data: unknown): { ok: true; packs: Pack[] } | { ok:
   if (!Array.isArray(list)) return { ok: false, errors: ["팩 목록(packs)을 찾을 수 없어요."] };
   const errors: string[] = [];
   const ids = new Set<number>();
-  for (const p of list as Pack[]) {
+  const packs: Pack[] = [];
+  for (const raw of list as Pack[]) {
+    const p = raw;
     if (typeof p !== "object" || p === null || typeof p.id !== "number" || typeof p.value !== "object" || p.value === null) {
       errors.push("팩 모양이 올바르지 않은 항목이 있어요.");
       continue;
@@ -144,6 +147,7 @@ export function parseCatalog(data: unknown): { ok: true; packs: Pack[] } | { ok:
     ids.add(p.id);
     if (!Array.isArray(p.tags)) p.tags = [];
     errors.push(...validatePack(p));
+    packs.push(normalizePack(p));
   }
-  return errors.length ? { ok: false, errors } : { ok: true, packs: list as Pack[] };
+  return errors.length ? { ok: false, errors } : { ok: true, packs };
 }

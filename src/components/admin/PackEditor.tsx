@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { GRADE_STYLE } from "@/components/gacha/PrizeCard";
-import { CATEGORIES, FILTER_TAGS, GRADES, type Grade, type LineupCard, type Pack } from "@/data/packs";
+import { GRADE_STYLE, isLightGrade } from "@/components/gacha/PrizeCard";
+import { CATEGORIES, FILTER_TAGS, GRADES, MAX_RANKS, type LineupCard, type Pack } from "@/data/packs";
 import { validatePack } from "@/lib/catalog/store";
 import NotionPicker from "./NotionPicker";
 import { CoinInput, Field, ImagePicker, NumField, SmallButton, inputCls } from "./fields";
@@ -11,9 +11,11 @@ import { CoinInput, Field, ImagePicker, NumField, SmallButton, inputCls } from "
 const AUTO_TAGS = ["10실버 이하", "10골드 이상"];
 const PICK_TAGS = FILTER_TAGS.filter((t) => !AUTO_TAGS.includes(t));
 
-const GRADE_COLOR_NAME: Record<Grade, string> = { S: "무지개", A: "분홍", B: "파랑", C: "회색", D: "회색(옅음)" };
+/** 등수별 카드 색 이름 (색은 등수로 정해진다) */
+const RANK_COLOR_NAME = ["무지개", "금색", "파란색", "흰색"];
 
-type Row = { grade: Grade; count: number; odds: number; value: number; cards: LineupCard[] };
+/** key 는 화면에서 줄을 구분하는 값. 등급 글자는 저장할 때 줄 순서대로 S·A·B·C 로 붙는다 */
+type Row = { key: number; count: number; odds: number; value: number; cards: LineupCard[] };
 type Mode = "stock" | "odds";
 
 /** 새 팩 기본값: 재고 방식, 2단계 */
@@ -33,8 +35,8 @@ export function newPack(id: number): Pack {
 }
 
 function toRows(p: Pack): Row[] {
-  return GRADES.filter((g) => p.value[g] !== undefined).map((g) => ({
-    grade: g,
+  return GRADES.filter((g) => p.value[g] !== undefined).map((g, i) => ({
+    key: i,
     count: p.stock?.[g] ?? 0,
     odds: p.odds?.[g] ?? 0,
     value: p.value[g] ?? 0,
@@ -69,9 +71,9 @@ export default function PackEditor({
   const total = mode === "stock" ? stockSum : base.total;
 
   const build = (): Pack => {
-    const pick = (f: (r: Row) => number) => Object.fromEntries(rows.map((r) => [r.grade, f(r)]));
+    const pick = (f: (r: Row) => number) => Object.fromEntries(rows.map((r, i) => [GRADES[i], f(r)]));
     const lineup = Object.fromEntries(
-      rows.filter((r) => r.cards.some((c) => c.name.trim())).map((r) => [r.grade, r.cards.filter((c) => c.name.trim())]),
+      rows.flatMap((r, i) => (r.cards.some((c) => c.name.trim()) ? [[GRADES[i], r.cards.filter((c) => c.name.trim())]] : [])),
     );
     const p: Pack = {
       ...base,
@@ -92,13 +94,12 @@ export default function PackEditor({
   const save = () => {
     const pack = build();
     const errs = validatePack(pack);
-    if (rows.length !== new Set(rows.map((r) => r.grade)).size) errs.push("같은 등급 색을 두 등수에 쓸 수 없어요.");
     setErrors(errs);
     if (errs.length === 0) onSave(pack);
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const unused = GRADES.filter((g) => !rows.some((r) => r.grade === g));
+  const canAddRank = rows.length < MAX_RANKS;
 
   return (
     <section className="flex flex-col gap-4 px-4 pb-[100px] pt-1">
@@ -217,11 +218,14 @@ export default function PackEditor({
 
       {rows.map((r, i) => (
         <Card
-          key={r.grade}
+          key={r.key}
           title={
             <span className="flex items-center gap-2">
-              <span className="size-4 rounded-full" style={{ background: GRADE_STYLE[r.grade] }} />
-              {i + 1}등
+              <span
+                className={`size-4 rounded-full ${isLightGrade(GRADES[i]) ? "border border-[#cfd5e3]" : ""}`}
+                style={{ background: GRADE_STYLE[GRADES[i]] }}
+              />
+              {i + 1}등 <span className="text-[12px] font-normal text-[var(--muted)]">{RANK_COLOR_NAME[i]} 카드</span>
             </span>
           }
           action={
@@ -240,19 +244,6 @@ export default function PackEditor({
                 <NumField decimal value={r.odds} onChange={(n) => setRow(i, { odds: n })} />
               </Field>
             )}
-            <Field label="카드 색" hint="등수 순서도 이 색 순서를 따라요">
-              <select
-                className={inputCls}
-                value={r.grade}
-                onChange={(e) => setRows((rs) => sortRows(rs.map((x, j) => (j === i ? { ...x, grade: e.target.value as Grade } : x))))}
-              >
-                {[r.grade, ...unused].sort((a, b) => GRADES.indexOf(a) - GRADES.indexOf(b)).map((g) => (
-                  <option key={g} value={g}>
-                    {GRADE_COLOR_NAME[g]}
-                  </option>
-                ))}
-              </select>
-            </Field>
           </div>
           <Field label="코인 전환가 (한 장)">
             <CoinInput value={r.value} onChange={(n) => setRow(i, { value: n })} />
@@ -276,7 +267,7 @@ export default function PackEditor({
                   </SmallButton>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <div className="relative aspect-[5/7] w-9 shrink-0 overflow-hidden rounded" style={{ background: GRADE_STYLE[r.grade] }}>
+                  <div className="relative aspect-[5/7] w-9 shrink-0 overflow-hidden rounded" style={{ background: GRADE_STYLE[GRADES[i]] }}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- 미리보기 */}
                     {c.image && <img src={c.image} alt="" className="absolute inset-0 size-full object-cover" />}
                   </div>
@@ -300,12 +291,12 @@ export default function PackEditor({
       ))}
 
       <SmallButton
-        disabled={unused.length === 0}
+        disabled={!canAddRank}
         onClick={() =>
-          setRows((rs) => sortRows([...rs, { grade: unused.find((g) => GRADES.indexOf(g) > GRADES.indexOf(rs[rs.length - 1]?.grade ?? "S")) ?? unused[0], count: 0, odds: 0, value: 0, cards: [] }]))
+          setRows((rs) => [...rs, { key: Math.max(-1, ...rs.map((r) => r.key)) + 1, count: 0, odds: 0, value: 0, cards: [] }])
         }
       >
-        + 등수 추가 {unused.length === 0 && "(최대 5등)"}
+        + 등수 추가 {!canAddRank && `(최대 ${MAX_RANKS}등)`}
       </SmallButton>
 
       <Card title="이 팩 안내">
@@ -316,9 +307,13 @@ export default function PackEditor({
 
       {picking !== null && rows[picking] && (
         <NotionPicker
-          grade={rows[picking].grade}
           rank={picking + 1}
           existing={rows[picking].cards}
+          usedElsewhere={
+            new Map(
+              rows.flatMap((r, j) => (j === picking ? [] : r.cards.map((c) => [c.notionId ?? c.name, j + 1] as [string, number]))),
+            )
+          }
           stockMode={mode === "stock"}
           onClose={() => setPicking(null)}
           onAdd={(cards, addStock) => {
@@ -342,8 +337,6 @@ export default function PackEditor({
   );
 }
 
-/** 등수 순서는 등급 색 순서(S→D)를 따른다 */
-const sortRows = (rs: Row[]) => [...rs].sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade));
 
 function Card({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (

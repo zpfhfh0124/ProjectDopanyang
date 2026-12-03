@@ -83,7 +83,13 @@ export const initialState = (): GachaState => ({
 });
 
 export function packState(state: GachaState, pack: Pack): PackState {
-  return state.packs[pack.id] ?? { left: pack.total, stock: pack.stock ? { ...pack.stock } : undefined };
+  const saved = state.packs[pack.id];
+  // 팩 설정이 바뀌어 저장된 재고의 등급이 지금 팩과 안 맞으면 처음 상태로 본다
+  const stale =
+    saved &&
+    (!!saved.stock !== !!pack.stock || Object.keys(saved.stock ?? {}).some((g) => pack.value[g as keyof typeof pack.value] === undefined));
+  if (saved && !stale) return saved;
+  return { left: pack.total, stock: pack.stock ? { ...pack.stock } : undefined };
 }
 
 export const liveOdds = (state: GachaState, pack: Pack) => oddsOf(pack, packState(state, pack).stock);

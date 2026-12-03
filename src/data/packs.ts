@@ -53,8 +53,8 @@ export const PACKS: Pack[] = [
     total: 2084,
     themeColor: "#2f5bff",
     art: "/packs/pack1.svg",
-    stock: { S: 100, D: 1984 },
-    value: { S: 1000, D: 50 },
+    stock: { S: 100, A: 1984 },
+    value: { S: 1000, A: 50 },
     tags: ["신규", "라스트 원", "10배"],
     notes: ["처음 이용하는 분을 위한 저렴한 팩이에요."],
   },
@@ -66,8 +66,8 @@ export const PACKS: Pack[] = [
     total: 667,
     themeColor: "#6b3fd6",
     art: "/packs/pack2.svg",
-    stock: { S: 100, D: 567 },
-    value: { S: 50000, D: 2400 },
+    stock: { S: 100, A: 567 },
+    value: { S: 50000, A: 2400 },
     tags: ["이벤트", "BOX", "1일 1회 한정"],
   },
   {
@@ -90,12 +90,27 @@ export const PACKS: Pack[] = [
     total: 90,
     themeColor: "#b4291f",
     art: "/packs/pack4.svg",
-    stock: { S: 1, A: 5, B: 24, D: 60 },
-    value: { S: 1800000, A: 1000000, B: 500000, D: 6000 },
+    stock: { S: 1, A: 5, B: 24, C: 60 },
+    value: { S: 1800000, A: 1000000, B: 500000, C: 6000 },
     tags: ["이벤트", "랭크 전용", "라스트 원"],
     notes: ["90장 한정 팩이에요. 1등은 단 1장뿐이에요.", "1인당 하루 10회까지만 뽑을 수 있어요 (출시 때 적용 예정)."],
   },
 ];
+
+/** 한 팩의 최대 등수 (1등 무지개, 2등 금, 3등 파랑, 4등 흰색) */
+export const MAX_RANKS = 4;
+
+/**
+ * 등급 글자를 등수 순서대로 S·A·B·C 로 다시 붙인다. 카드 색이 등수로 정해지기 때문.
+ * 예전 데이터처럼 { S, D } 로 2단계인 팩은 { S, A } 가 된다.
+ */
+export function normalizePack(p: Pack): Pack {
+  const used = GRADES.filter((g) => p.value[g] !== undefined);
+  if (used.every((g, i) => g === GRADES[i])) return p;
+  const remap = <T,>(rec: Partial<Record<Grade, T>> | undefined) =>
+    rec && (Object.fromEntries(used.filter((g) => rec[g] !== undefined).map((g) => [GRADES[used.indexOf(g)], rec[g]])) as Partial<Record<Grade, T>>);
+  return { ...p, value: remap(p.value)!, stock: remap(p.stock), odds: remap(p.odds), lineup: remap(p.lineup) };
+}
 
 export const getPack = (id: number) => PACKS.find((p) => p.id === id);
 
