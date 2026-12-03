@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import PackDetail from "@/components/PackDetail";
 import { PACKS, getPack } from "@/data/packs";
 
@@ -15,7 +16,21 @@ export async function generateMetadata({ params }: PageProps<"/pack/[id]">): Pro
 }
 
 /** 팩 상세: 팩 목록에서 팩 그림을 누르면 열린다 */
-export default async function PackPage({ params }: PageProps<"/pack/[id]">) {
+export default function PackPage({ params }: PageProps<"/pack/[id]">) {
+  return (
+    <Suspense
+      fallback={
+        <p role="status" className="px-4 py-16 text-center text-sm text-[var(--muted)]">
+          팩 정보를 불러오는 중이에요.
+        </p>
+      }
+    >
+      <PackPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PackPageContent({ params }: Pick<PageProps<"/pack/[id]">, "params">) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   return <PackDetail packId={id} />;
