@@ -6,7 +6,7 @@ import { CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 import { GRADE_STYLE } from "@/components/gacha/PrizeCard";
 import { COMMON_NOTES, getPack, lineupOf, packGrades, packTags, type Grade, type LineupCard, type Pack } from "@/data/packs";
-import { checkDraw, liveOdds, liveRtp, packState } from "@/lib/gacha/engine";
+import { checkDraw, liveOdds, packState } from "@/lib/gacha/engine";
 
 const num = (n: number) => n.toLocaleString("ko-KR");
 
@@ -16,7 +16,7 @@ const DRAW_BUTTONS = [
   { count: 100, label: "100회 뽑기", className: "bg-[#111111]" },
 ];
 
-/** 팩 상세 화면: 배너, 가격·남은 수량·뽑기 버튼, 안내, 등수별 카드, 주의사항 */
+/** 팩 상세 화면: 배너, 이름, 안내, 등수별 카드, 주의사항. 가격·남은 수량·뽑기 버튼은 하단 고정 */
 export default function PackDetail({ packId }: { packId: number }) {
   const pack = getPack(packId)!;
   const { state, busy, startDraw, showOdds, restockPack } = useGacha();
@@ -27,7 +27,7 @@ export default function PackDetail({ packId }: { packId: number }) {
   const grades = packGrades(pack);
 
   return (
-    <div className="pb-6">
+    <div className="pb-[164px]">
       {/* 뒤로 */}
       <div className="flex h-10 items-center px-2">
         <Link href="/" className="flex items-center gap-1 rounded-lg px-2 py-1 text-[14px] font-semibold text-[var(--text)] active:opacity-60">
@@ -53,7 +53,7 @@ export default function PackDetail({ packId }: { packId: number }) {
         )}
       </div>
 
-      {/* 이름·가격·수량·뽑기 */}
+      {/* 이름 */}
       <section className="flex flex-col gap-2.5 bg-[var(--surface)] px-4 py-4">
         <div className="flex flex-wrap gap-1">
           {packTags(pack).map((t) => (
@@ -76,13 +76,53 @@ export default function PackDetail({ packId }: { packId: number }) {
           </button>
         </div>
 
+      </section>
+
+      {/* 안내 */}
+      <section className="mx-4 mt-3 rounded-xl border border-[#f1dc9c] bg-[#fff8e1] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#5b4a14]">
+        <div className="mb-1 font-bold">이 팩 안내</div>
+        <ul className="flex flex-col gap-0.5">
+          <li>· 방식: {pack.stock ? "재고 방식 (남은 카드 중에서 뽑아요)" : "확률 방식 (매번 같은 확률로 뽑아요)"}</li>
+          <li>· 전체 {num(pack.total)}장, 등수 {grades.length}단계</li>
+          {pack.notes?.map((n) => (
+            <li key={n}>· {n}</li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 등수별 카드 */}
+      {grades.map((g, i) => (
+        <TierSection
+          key={g}
+          pack={pack}
+          grade={g}
+          rank={i + 1}
+          odds={odds[g]}
+          left={ps.stock ? ps.stock[g] ?? 0 : undefined}
+        />
+      ))}
+
+      {/* 주의사항 */}
+      <section className="mx-4 mt-8 border-t border-[var(--border)] pt-4">
+        <h2 className="text-[14px] font-bold text-[var(--text)]">주의사항</h2>
+        <ul className="mt-2 flex flex-col gap-1.5 text-[12px] leading-relaxed text-[var(--muted)]">
+          {COMMON_NOTES.map((n) => (
+            <li key={n}>· {n}</li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[11.5px] text-[var(--muted)]">
+          데모예요. 카드 그림은 임시 그림이고, 실제 결제와 배송은 없어요.
+        </p>
+      </section>
+
+      {/* 가격·남은 수량·뽑기: 스크롤해도 하단 메뉴 바로 위에 고정 */}
+      <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[480px] flex-col gap-2.5 border-t border-[var(--border)] bg-[var(--surface)] px-4 pb-3 pt-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
         <div className="flex items-end justify-between">
           <div className="flex items-baseline gap-1.5">
             <span className="text-[13px] text-[var(--muted)]">1회</span>
             <CoinAmount amount={pack.price} size={20} className="text-[22px] font-extrabold text-[var(--text)]" />
             <span className="text-[12px] text-[var(--muted)]">({wonText(pack.price)})</span>
           </div>
-          <span className="text-[13px] text-[var(--muted)]">환원율 {Math.round(liveRtp(state, pack))}%</span>
         </div>
 
         <div>
@@ -126,44 +166,7 @@ export default function PackDetail({ packId }: { packId: number }) {
             })}
           </div>
         )}
-      </section>
-
-      {/* 안내 */}
-      <section className="mx-4 mt-3 rounded-xl border border-[#f1dc9c] bg-[#fff8e1] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#5b4a14]">
-        <div className="mb-1 font-bold">이 팩 안내</div>
-        <ul className="flex flex-col gap-0.5">
-          <li>· 방식: {pack.stock ? "재고 방식 (남은 카드 중에서 뽑아요)" : "확률 방식 (매번 같은 확률로 뽑아요)"}</li>
-          <li>· 전체 {num(pack.total)}장, 등수 {grades.length}단계</li>
-          {pack.notes?.map((n) => (
-            <li key={n}>· {n}</li>
-          ))}
-        </ul>
-      </section>
-
-      {/* 등수별 카드 */}
-      {grades.map((g, i) => (
-        <TierSection
-          key={g}
-          pack={pack}
-          grade={g}
-          rank={i + 1}
-          odds={odds[g]}
-          left={ps.stock ? ps.stock[g] ?? 0 : undefined}
-        />
-      ))}
-
-      {/* 주의사항 */}
-      <section className="mx-4 mt-8 border-t border-[var(--border)] pt-4">
-        <h2 className="text-[14px] font-bold text-[var(--text)]">주의사항</h2>
-        <ul className="mt-2 flex flex-col gap-1.5 text-[12px] leading-relaxed text-[var(--muted)]">
-          {COMMON_NOTES.map((n) => (
-            <li key={n}>· {n}</li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[11.5px] text-[var(--muted)]">
-          데모예요. 카드 그림은 임시 그림이고, 실제 결제와 배송은 없어요.
-        </p>
-      </section>
+      </div>
     </div>
   );
 }
