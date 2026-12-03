@@ -166,6 +166,11 @@ export default function MyPage() {
         <MenuRow href="/mypage/business" label="사업자 정보" />
       </ul>
 
+      {/* 운영자용. 출시 때는 관리자 계정에만 보이게 */}
+      <ul className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
+        <MenuRow href="/admin" label="상품 관리 (운영자)" hint="팩·경품 등록과 수정" />
+      </ul>
+
       <button
         type="button"
         onClick={() => {

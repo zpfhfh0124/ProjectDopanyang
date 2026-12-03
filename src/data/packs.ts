@@ -31,6 +31,8 @@ export type Pack = {
   lineup?: Partial<Record<Grade, LineupCard[]>>;
   /** 상세 화면에 이 팩만의 안내 (공통 주의사항 위에 나옴) */
   notes?: string[];
+  /** true면 목록에 안 보임 (관리자 화면의 '판매 중지') */
+  hidden?: boolean;
 };
 
 /** 상세 화면에 보여 줄 카드 한 장. image 가 없으면 임시 카드 그림이 나온다. */

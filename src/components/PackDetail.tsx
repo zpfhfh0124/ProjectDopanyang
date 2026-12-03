@@ -5,7 +5,8 @@ import Link from "next/link";
 import { CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 import { GRADE_STYLE } from "@/components/gacha/PrizeCard";
-import { COMMON_NOTES, getPack, lineupOf, packGrades, packTags, type Grade, type LineupCard, type Pack } from "@/data/packs";
+import { findPack, useCatalog } from "@/lib/catalog/store";
+import { COMMON_NOTES, lineupOf, packGrades, packTags, type Grade, type LineupCard, type Pack } from "@/data/packs";
 import { checkDraw, liveOdds, packState } from "@/lib/gacha/engine";
 
 const num = (n: number) => n.toLocaleString("ko-KR");
@@ -18,7 +19,21 @@ const DRAW_BUTTONS = [
 
 /** 팩 상세 화면: 배너, 이름, 안내, 등수별 카드, 주의사항. 가격·남은 수량·뽑기 버튼은 하단 고정 */
 export default function PackDetail({ packId }: { packId: number }) {
-  const pack = getPack(packId)!;
+  const pack = findPack(useCatalog(), packId);
+  if (!pack) {
+    return (
+      <div className="flex flex-col items-center gap-3 px-4 py-16 text-[14px] text-[var(--muted)]">
+        없는 팩이에요. 판매가 끝났거나 번호가 바뀌었을 수 있어요.
+        <Link href="/" className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-semibold text-[var(--text)]">
+          목록으로
+        </Link>
+      </div>
+    );
+  }
+  return <PackDetailView pack={pack} />;
+}
+
+function PackDetailView({ pack }: { pack: Pack }) {
   const { state, busy, startDraw, showOdds, restockPack } = useGacha();
   const ps = packState(state, pack);
   const odds = liveOdds(state, pack);
