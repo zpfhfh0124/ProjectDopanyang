@@ -93,14 +93,14 @@ export default function ChargeView() {
         <p>코인 구매 확정 후에는 이유를 불문하고 취소·환불·코인 반환이 불가합니다.</p>
       </div>
 
-      <label className="mx-4 mt-3 flex items-start gap-2 text-[13px] text-[var(--text)]">
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-4 accent-[var(--tab-red)]" />
+      <div className="mx-4 mt-3 flex items-start gap-2 text-[13px] text-[var(--text)]">
+        <input id="charge-agreement" type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-4 accent-[var(--tab-red)]" />
         <span>
-          다 읽고 동의합니다.{" "}
+          <label htmlFor="charge-agreement">다 읽고 동의합니다.</label>{" "}
           <Link href="/mypage/terms" className="font-semibold text-[var(--tab-red)] underline">이용약관</Link> 및{" "}
           <Link href="/mypage/privacy" className="font-semibold text-[var(--tab-red)] underline">개인정보처리방침</Link> 등
         </span>
-      </label>
+      </div>
 
       <div className="mx-4 mt-4 flex items-center justify-between gap-3">
         <div>

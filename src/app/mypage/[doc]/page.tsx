@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import ComingSoon from "@/components/ComingSoon";
 import { MYPAGE_DOCS, type MypageDocId } from "@/data/mypageDocs";
 
-const docOf = (id: string) => (id in MYPAGE_DOCS ? MYPAGE_DOCS[id as MypageDocId] : null);
+const docOf = (id: string) => (Object.hasOwn(MYPAGE_DOCS, id) ? MYPAGE_DOCS[id as MypageDocId] : null);
 
 export function generateStaticParams() {
   return Object.keys(MYPAGE_DOCS).map((doc) => ({ doc }));
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/mypage/[doc]">): 
   return { title: doc ? `${doc.title} · 도파냥` : "도파냥" };
 }
 
-/** 마이페이지 아래 메뉴 화면 (문의하기, 약관 등). 지금은 준비 중 화면. 주소(params)는 Suspense 안에서 읽는다 */
+/** 마이페이지 아래 문서 화면. 주소(params)는 Suspense 안에서 읽는다 (개발 서버 "URL data" 경고 방지) */
 export default function MypageDocPage({ params }: PageProps<"/mypage/[doc]">) {
   return (
     <>
@@ -26,14 +26,38 @@ export default function MypageDocPage({ params }: PageProps<"/mypage/[doc]">) {
         </Link>
       </div>
       <Suspense fallback={<div className="min-h-[60dvh]" />}>
-        <DocById params={params} />
+        <DocBody params={params} />
       </Suspense>
     </>
   );
 }
 
-async function DocById({ params }: { params: PageProps<"/mypage/[doc]">["params"] }) {
+async function DocBody({ params }: Pick<PageProps<"/mypage/[doc]">, "params">) {
   const doc = docOf((await params).doc);
   if (!doc) notFound();
-  return <ComingSoon title={doc.title} desc={doc.desc} />;
+  return (
+    <>
+      {"content" in doc ? (
+        <article className="mx-4 mb-6 space-y-5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed break-keep wrap-anywhere text-[var(--text)]">
+          <header className="space-y-3">
+            {"label" in doc.content && <p className="text-[var(--muted)]">{doc.content.label}</p>}
+            <h1 className="text-xl leading-snug font-bold">{doc.content.title}</h1>
+            {doc.content.introduction.map((paragraph) => (
+              <p key={paragraph} className="whitespace-pre-line">{paragraph}</p>
+            ))}
+          </header>
+          {doc.content.sections.map(({ heading, paragraphs }) => (
+            <section key={heading} className="space-y-3 border-t border-[var(--border)] pt-4">
+              <h2 className="text-base leading-snug font-bold">{heading}</h2>
+              {paragraphs.map((paragraph) => (
+                <p key={paragraph} className="whitespace-pre-line">{paragraph}</p>
+              ))}
+            </section>
+          ))}
+        </article>
+      ) : (
+        <ComingSoon title={doc.title} desc={doc.desc} />
+      )}
+    </>
+  );
 }
