@@ -9,7 +9,7 @@ import { SmallButton, inputCls } from "./fields";
 // 노션의 '등급'은 쓰지 않는다. 같은 경품도 어느 팩에 넣느냐에 따라 몇 등인지가 달라지기 때문.
 
 const SORTS = [
-  { id: "notion", label: "노션 순서" },
+  { id: "no", label: "번호순" },
   { id: "name", label: "이름순" },
   { id: "price-desc", label: "설정가 높은순" },
   { id: "price-asc", label: "설정가 낮은순" },
@@ -29,6 +29,8 @@ function sortPrizes(list: NotionPrize[], sort: SortId): NotionPrize[] {
       return (x - y) * dir;
     });
   switch (sort) {
+    case "no":
+      return by((p) => p.no, 1);
     case "name":
       return [...list].sort((a, b) => a.name.localeCompare(b.name, "ko"));
     case "price-desc":
@@ -42,6 +44,13 @@ function sortPrizes(list: NotionPrize[], sort: SortId): NotionPrize[] {
     default:
       return list;
   }
+}
+
+/** 검색: 경품명에 들어 있거나, 숫자(#12, 12)면 번호가 같은 경품 */
+function matches(p: NotionPrize, q: string) {
+  const n = q.replace(/^#/, "");
+  if (/^\d+$/.test(n) && p.no === Number(n)) return true;
+  return p.name.toLowerCase().includes(q.toLowerCase());
 }
 
 /** 한 번 불러온 목록은 화면을 닫았다 열어도 다시 쓰고, '새로고침'으로만 다시 부른다 */
@@ -72,7 +81,7 @@ export default function NotionPicker({
   const [categoryFilter, setCategoryFilter] = useState("전체");
   const [query, setQuery] = useState("");
   const [hideSoldOut, setHideSoldOut] = useState(true);
-  const [sort, setSort] = useState<SortId>("notion");
+  const [sort, setSort] = useState<SortId>("no");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [addStock, setAddStock] = useState(stockMode);
 
@@ -105,7 +114,7 @@ export default function NotionPicker({
           (p) =>
             (categoryFilter === "전체" || p.category === categoryFilter) &&
             (!hideSoldOut || p.status !== "품절") &&
-            (!query.trim() || p.name.toLowerCase().includes(query.trim().toLowerCase())),
+            (!query.trim() || matches(p, query.trim())),
         ),
         sort,
       ),
@@ -154,7 +163,7 @@ export default function NotionPicker({
                 <option key={c}>{c}</option>
               ))}
             </select>
-            <input className={`${inputCls} min-w-0 flex-1`} placeholder="경품명 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className={`${inputCls} min-w-0 flex-1`} placeholder="경품명 또는 번호 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="flex items-center gap-2">
             <select
@@ -208,7 +217,10 @@ export default function NotionPicker({
                       {p.image && <img src={p.image} alt="" className="absolute inset-0 size-full object-cover" />}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13.5px] font-semibold text-[var(--text)]">{p.name}</div>
+                      <div className="truncate text-[13.5px] font-semibold text-[var(--text)]">
+                        {p.no !== null && <span className="mr-1 font-normal tabular-nums text-[var(--muted)]">#{p.no}</span>}
+                        {p.name}
+                      </div>
                       <div className="flex flex-wrap gap-x-1.5 text-[11.5px] text-[var(--muted)]">
                         {p.category && <span>{p.category}</span>}
                         {p.price !== null && <span>· 설정가 {wonText(p.price)}</span>}

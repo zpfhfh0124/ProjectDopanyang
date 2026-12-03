@@ -2,6 +2,8 @@
 export type NotionPrize = {
   /** 노션 페이지 id */
   id: string;
+  /** 노션 '번호' (자동 번호). 없으면 null */
+  no: number | null;
   name: string;
   category: string | null;
   /** 상태: 검토 중, 확보, 품절 */
