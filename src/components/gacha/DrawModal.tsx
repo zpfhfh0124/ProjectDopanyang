@@ -2,17 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
-import { packGrades, rankOf, type Pack } from "@/data/packs";
+import { packGrades, rankOf, type Grade, type Pack } from "@/data/packs";
 import type { Prize } from "@/lib/gacha/engine";
 import PrizeCard, { GRADE_STYLE, GRADE_TEXT } from "./PrizeCard";
 
 const PACK_MS = 1300; // 팩 흔들림 → 개봉까지
+const GROUP_PREVIEW = 4; // 등수별 묶음에서 처음 보이는 장 수 (한 줄). 나머지는 더보기
 
 /**
  * 개봉 연출과 결과 화면.
  * 1) 팩이 흔들리다 빛나며 열린다 (누르면 바로 열림)
  * 2) 카드가 한 장씩 뒤집힌다 (모두 열기로 건너뛰기). S상이 나오면 섬광
- * 3) 다 열리면 등수별(1등, 2등...)로 묶어 보여 준다
+ * 3) 다 열리면 등수별(1등, 2등...)로 묶어 보여 준다. 등수마다 한 줄 4장, 나머지는 더보기
  * 4) 보관하기 / 코인으로 전환
  */
 export default function DrawModal({
@@ -29,6 +30,7 @@ export default function DrawModal({
   const count = results.length;
   const [phase, setPhase] = useState<"pack" | "reveal">("pack");
   const [shown, setShown] = useState(0); // 뒤집힌 장 수
+  const [expanded, setExpanded] = useState<Partial<Record<Grade, boolean>>>({}); // 등수별 더보기 펼침
   const allShown = shown >= count;
   const total = results.reduce((s, p) => s + p.value, 0);
   const hasS = results.some((p) => p.grade === "S");
@@ -125,11 +127,20 @@ export default function DrawModal({
                     <h3 className="mb-1.5 text-[15px] font-bold text-[var(--text)]">
                       {rank}등 <span className="text-[12px] font-normal text-[var(--muted)]">({items.length})</span>
                     </h3>
-                    <div className={`grid ${gridCls}`}>
-                      {items.map((p) => (
-                        <PrizeCard key={p.uid} grade={p.grade} value={p.value} revealed size={size} rank={rank} />
+                    <div className="grid grid-cols-4 gap-2">
+                      {(expanded[g] ? items : items.slice(0, GROUP_PREVIEW)).map((p) => (
+                        <PrizeCard key={p.uid} grade={p.grade} value={p.value} revealed size="md" rank={rank} />
                       ))}
                     </div>
+                    {items.length > GROUP_PREVIEW && (
+                      <button
+                        type="button"
+                        onClick={() => setExpanded((e) => ({ ...e, [g]: !e[g] }))}
+                        className="mt-2 w-full rounded-lg border border-[var(--border)] py-2 text-[13px] font-semibold text-[var(--text)] active:opacity-60"
+                      >
+                        {expanded[g] ? "접기 ▲" : `더보기 (+${items.length - GROUP_PREVIEW}) ▼`}
+                      </button>
+                    )}
                   </section>
                 ))}
               </div>
