@@ -2,29 +2,28 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { wonText } from "@/components/Coins";
-import type { Grade, LineupCard } from "@/data/packs";
+import type { LineupCard } from "@/data/packs";
 import type { NotionPrize, NotionPrizesResponse } from "@/lib/notion/prizes";
 import { SmallButton, inputCls } from "./fields";
 
-/** 앱 등급 색 → 노션 등급 (처음 필터 값) */
-const NOTION_GRADE: Record<Grade, string> = { S: "S", A: "A", B: "B", C: "C", D: "하위" };
-const NOTION_GRADES = ["S", "A", "B", "C", "하위"];
+// 노션의 '등급'은 쓰지 않는다. 같은 경품도 어느 팩에 넣느냐에 따라 몇 등인지가 달라지기 때문.
 
 /** 한 번 불러온 목록은 화면을 닫았다 열어도 다시 쓰고, '새로고침'으로만 다시 부른다 */
 let cached: NotionPrize[] | null = null;
 
 /** 노션 '경품 목록'에서 카드를 골라 한 등수에 넣는 창 */
 export default function NotionPicker({
-  grade,
   rank,
   existing,
+  usedElsewhere,
   stockMode,
   onAdd,
   onClose,
 }: {
-  grade: Grade;
   rank: number;
   existing: LineupCard[];
+  /** 이 팩의 다른 등수에 이미 넣은 카드 (노션 id 또는 이름 → 몇 등) */
+  usedElsewhere: Map<string, number>;
   stockMode: boolean;
   /** 고른 카드들과 그 재고 합 (재고를 더하기로 했을 때만, 아니면 0) */
   onAdd: (cards: LineupCard[], addStock: number) => void;
@@ -34,7 +33,7 @@ export default function NotionPicker({
   const [error, setError] = useState<{ msg: string; setup?: boolean } | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [gradeFilter, setGradeFilter] = useState(NOTION_GRADE[grade]);
+  const [categoryFilter, setCategoryFilter] = useState("전체");
   const [query, setQuery] = useState("");
   const [hideSoldOut, setHideSoldOut] = useState(true);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -66,11 +65,15 @@ export default function NotionPicker({
     () =>
       (prizes ?? []).filter(
         (p) =>
-          (gradeFilter === "전체" || p.grade === gradeFilter) &&
+          (categoryFilter === "전체" || p.category === categoryFilter) &&
           (!hideSoldOut || p.status !== "품절") &&
           (!query.trim() || p.name.toLowerCase().includes(query.trim().toLowerCase())),
       ),
-    [prizes, gradeFilter, hideSoldOut, query],
+    [prizes, categoryFilter, hideSoldOut, query],
+  );
+  const categories = useMemo(
+    () => [...new Set((prizes ?? []).map((p) => p.category).filter((c): c is string => !!c))],
+    [prizes],
   );
   const chosen = (prizes ?? []).filter((p) => picked.has(p.id));
   const stockSum = chosen.reduce((s, p) => s + (p.stock ?? 0), 0);
@@ -105,10 +108,10 @@ export default function NotionPicker({
 
         <div className="flex flex-col gap-2 border-b border-[var(--border)] px-4 py-2.5">
           <div className="flex gap-1.5">
-            <select className={`${inputCls.replace("w-full", "")} w-24 shrink-0`} value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)}>
-              <option>전체</option>
-              {NOTION_GRADES.map((g) => (
-                <option key={g}>{g}</option>
+            <select className={`${inputCls.replace("w-full", "")} w-32 shrink-0`} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+              <option value="전체">카테고리 전체</option>
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
               ))}
             </select>
             <input className={`${inputCls} min-w-0 flex-1`} placeholder="경품명 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -140,6 +143,7 @@ export default function NotionPicker({
           <ul className="flex flex-col">
             {list.map((p) => {
               const added = have.has(p.id) || have.has(p.name);
+              const otherRank = usedElsewhere.get(p.id) ?? usedElsewhere.get(p.name);
               return (
                 <li key={p.id} className="border-b border-[var(--border)] last:border-b-0">
                   <label className={`flex items-center gap-2.5 py-2 ${added ? "opacity-45" : ""}`}>
@@ -151,12 +155,12 @@ export default function NotionPicker({
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13.5px] font-semibold text-[var(--text)]">{p.name}</div>
                       <div className="flex flex-wrap gap-x-1.5 text-[11.5px] text-[var(--muted)]">
-                        <span>{p.grade ?? "등급 없음"}</span>
-                        {p.category && <span>· {p.category}</span>}
+                        {p.category && <span>{p.category}</span>}
                         {p.price !== null && <span>· 설정가 {wonText(p.price)}</span>}
                         <span>· 재고 {p.stock ?? 0}</span>
                         {p.status && <span className={p.status === "품절" ? "text-[var(--tab-red)]" : ""}>· {p.status}</span>}
                         {added && <span>· 이미 넣음</span>}
+                        {!added && otherRank && <span className="text-[#8a5a00]">· {otherRank}등에 있음</span>}
                       </div>
                     </div>
                   </label>

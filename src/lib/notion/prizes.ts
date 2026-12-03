@@ -3,8 +3,6 @@ export type NotionPrize = {
   /** 노션 페이지 id */
   id: string;
   name: string;
-  /** 노션 등급 그대로: S, A, B, C, 하위 */
-  grade: string | null;
   category: string | null;
   /** 상태: 검토 중, 확보, 품절 */
   status: string | null;

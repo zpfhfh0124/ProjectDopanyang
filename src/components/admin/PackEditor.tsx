@@ -316,9 +316,13 @@ export default function PackEditor({
 
       {picking !== null && rows[picking] && (
         <NotionPicker
-          grade={rows[picking].grade}
           rank={picking + 1}
           existing={rows[picking].cards}
+          usedElsewhere={
+            new Map(
+              rows.flatMap((r, j) => (j === picking ? [] : r.cards.map((c) => [c.notionId ?? c.name, j + 1] as [string, number]))),
+            )
+          }
           stockMode={mode === "stock"}
           onClose={() => setPicking(null)}
           onAdd={(cards, addStock) => {

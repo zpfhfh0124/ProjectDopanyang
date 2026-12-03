@@ -101,7 +101,6 @@ export async function GET(): Promise<Response> {
       const prize: NotionPrize = {
         id: page.id,
         name: text(p["경품명"]) || "(이름 없음)",
-        grade: p["등급"]?.select?.name ?? null,
         category: p["카테고리"]?.select?.name ?? null,
         status: p["상태"]?.select?.name ?? null,
         price: p["설정가"]?.number ?? null,
