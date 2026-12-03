@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
 import { packGrades, rankOf, type Pack } from "@/data/packs";
 import type { Prize } from "@/lib/gacha/engine";
-import PrizeCard, { GRADE_STYLE } from "./PrizeCard";
+import PrizeCard, { GRADE_STYLE, GRADE_TEXT } from "./PrizeCard";
 
 const PACK_MS = 1300; // 팩 흔들림 → 개봉까지
 
@@ -98,8 +98,8 @@ export default function DrawModal({
                 {counts.map(({ g, n }) => (
                   <span
                     key={g}
-                    className="rounded-full px-2 py-0.5 text-[11.5px] font-bold text-white"
-                    style={{ background: GRADE_STYLE[g] }}
+                    className="rounded-full px-2 py-0.5 text-[11.5px] font-bold"
+                    style={{ background: GRADE_STYLE[g], color: GRADE_TEXT[g] }}
                   >
                     {rankOf(pack, g)}등 {n}
                   </span>

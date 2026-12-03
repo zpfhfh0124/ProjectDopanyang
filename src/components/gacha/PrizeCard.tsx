@@ -1,14 +1,23 @@
 import { CoinAmount } from "@/components/Coins";
 import type { Grade } from "@/data/packs";
 
-/** 등급별 카드 색 (Unity 프로토타입과 같은 색) */
+/**
+ * 등수별 카드 색. 등급 S·A·B·C 가 곧 1·2·3·4등이다 (packs.ts normalizePack).
+ * 1등 무지개, 2등 금색, 3등 파란색, 4등 흰색 (뽑기 연출의 코인 색과 같다)
+ */
 export const GRADE_STYLE: Record<Grade, string> = {
   S: "linear-gradient(135deg, #e8a200 0%, #ff6b9d 50%, #6b8cff 100%)",
-  A: "#d6336c",
+  A: "#e0a100",
   B: "#2f7bff",
-  C: "#7d869c",
-  D: "#7d869c",
+  C: "#ffffff",
+  D: "#ffffff",
 };
+
+/** 카드 색 위에 쓰는 글자 색 (흰 카드는 어두운 글자) */
+export const GRADE_TEXT: Record<Grade, string> = { S: "#ffffff", A: "#ffffff", B: "#ffffff", C: "#14182b", D: "#14182b" };
+
+/** 흰 카드라 테두리가 필요한지 */
+export const isLightGrade = (g: Grade) => g === "C" || g === "D";
 
 /**
  * 결과 카드 한 장. revealed 가 false면 뒷면, true가 되면 뒤집혀 앞면이 보인다.
@@ -37,10 +46,10 @@ export default function PrizeCard({
       >
         {/* 앞면 */}
         <div
-          className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden text-white [backface-visibility:hidden] ${
+          className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden [backface-visibility:hidden] ${
             size === "sm" ? "rounded-[4px]" : "rounded-[10px]"
-          } ${s && revealed ? "gacha-s-glow" : ""}`}
-          style={{ background: GRADE_STYLE[grade] }}
+          } ${s && revealed ? "gacha-s-glow" : ""} ${isLightGrade(grade) ? "border border-[#cfd5e3]" : ""}`}
+          style={{ background: GRADE_STYLE[grade], color: GRADE_TEXT[grade] }}
         >
           {s && <div className="gacha-shine absolute inset-0" />}
           <div

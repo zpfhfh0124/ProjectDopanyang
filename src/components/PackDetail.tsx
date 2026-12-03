@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
-import { GRADE_STYLE } from "@/components/gacha/PrizeCard";
+import { GRADE_STYLE, GRADE_TEXT, isLightGrade } from "@/components/gacha/PrizeCard";
 import { findPack, useCatalog } from "@/lib/catalog/store";
 import { COMMON_NOTES, lineupOf, packGrades, packTags, type Grade, type LineupCard, type Pack } from "@/data/packs";
 import { checkDraw, liveOdds, packState } from "@/lib/gacha/engine";
@@ -212,7 +212,10 @@ function TierSection({
       <div className="flex flex-col items-center">
         <h2
           className="bg-clip-text text-[34px] font-black leading-none text-transparent"
-          style={{ backgroundImage: rank === 1 ? GRADE_STYLE.S : `linear-gradient(${GRADE_STYLE[grade]}, ${GRADE_STYLE[grade]})` }}
+          style={{
+            // 흰색(4등) 제목은 바탕에 묻혀서 회색 글자로
+            backgroundImage: rank === 1 ? GRADE_STYLE.S : `linear-gradient(${isLightGrade(grade) ? "#8a93a8" : GRADE_STYLE[grade]}, ${isLightGrade(grade) ? "#8a93a8" : GRADE_STYLE[grade]})`,
+          }}
         >
           {rank}등
         </h2>
@@ -240,13 +243,15 @@ function CardTile({ card, grade, rank, big }: { card: LineupCard; grade: Grade; 
   return (
     <figure className="flex flex-col gap-1">
       <div
-        className={`relative aspect-[5/7] w-full overflow-hidden rounded-lg ${rank === 1 ? "gacha-s-glow" : ""}`}
+        className={`relative aspect-[5/7] w-full overflow-hidden rounded-lg ${rank === 1 ? "gacha-s-glow" : ""} ${
+          isLightGrade(grade) ? "border border-[#cfd5e3]" : ""
+        }`}
         style={{ background: GRADE_STYLE[grade] }}
       >
         {card.image ? (
           <Image src={card.image} alt={card.name} fill sizes="(max-width: 480px) 50vw, 240px" className="object-cover" />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
+          <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ color: GRADE_TEXT[grade] }}>
             {rank === 1 && <div className="gacha-shine absolute inset-0" />}
             <div className={`relative font-black leading-none drop-shadow ${big ? "text-4xl" : "text-xl"}`}>{rank}등</div>
             <div className={`relative mt-1 opacity-80 ${big ? "text-[12px]" : "text-[9px]"}`}>카드 그림 준비 중</div>

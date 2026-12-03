@@ -1,9 +1,9 @@
 "use client";
 
 import { CoinAmount, wonText } from "@/components/Coins";
-import { GRADES, type Pack } from "@/data/packs";
+import { GRADES, rankOf, type Pack } from "@/data/packs";
 import { liveOdds, liveRtp, packState, type GachaState } from "@/lib/gacha/engine";
-import { GRADE_STYLE } from "./PrizeCard";
+import { GRADE_STYLE, GRADE_TEXT, isLightGrade } from "./PrizeCard";
 
 const num = (n: number) => n.toLocaleString("ko-KR");
 
@@ -38,8 +38,11 @@ export default function OddsModal({ pack, state, onClose }: { pack: Pack; state:
             {rows.map((g) => (
               <tr key={g} className="border-b border-[var(--border)] text-[var(--text)]">
                 <td className="py-2">
-                  <span className="rounded px-1.5 py-0.5 text-[12px] font-bold text-white" style={{ background: GRADE_STYLE[g] }}>
-                    {g}상
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[12px] font-bold ${isLightGrade(g) ? "border border-[#cfd5e3]" : ""}`}
+                    style={{ background: GRADE_STYLE[g], color: GRADE_TEXT[g] }}
+                  >
+                    {rankOf(pack, g)}등
                   </span>
                 </td>
                 <td className="py-2 text-right tabular-nums">
