@@ -8,6 +8,42 @@ import { SmallButton, inputCls } from "./fields";
 
 // 노션의 '등급'은 쓰지 않는다. 같은 경품도 어느 팩에 넣느냐에 따라 몇 등인지가 달라지기 때문.
 
+const SORTS = [
+  { id: "notion", label: "노션 순서" },
+  { id: "name", label: "이름순" },
+  { id: "price-desc", label: "설정가 높은순" },
+  { id: "price-asc", label: "설정가 낮은순" },
+  { id: "stock-desc", label: "재고 많은순" },
+  { id: "stock-asc", label: "재고 적은순" },
+] as const;
+type SortId = (typeof SORTS)[number]["id"];
+
+/** 정렬. 값이 없는 경품은 맨 뒤로 */
+function sortPrizes(list: NotionPrize[], sort: SortId): NotionPrize[] {
+  const by = (f: (p: NotionPrize) => number | null, dir: 1 | -1) =>
+    [...list].sort((a, b) => {
+      const x = f(a);
+      const y = f(b);
+      if (x === null) return y === null ? 0 : 1;
+      if (y === null) return -1;
+      return (x - y) * dir;
+    });
+  switch (sort) {
+    case "name":
+      return [...list].sort((a, b) => a.name.localeCompare(b.name, "ko"));
+    case "price-desc":
+      return by((p) => p.price, -1);
+    case "price-asc":
+      return by((p) => p.price, 1);
+    case "stock-desc":
+      return by((p) => p.stock, -1);
+    case "stock-asc":
+      return by((p) => p.stock, 1);
+    default:
+      return list;
+  }
+}
+
 /** 한 번 불러온 목록은 화면을 닫았다 열어도 다시 쓰고, '새로고침'으로만 다시 부른다 */
 let cached: NotionPrize[] | null = null;
 
@@ -36,6 +72,7 @@ export default function NotionPicker({
   const [categoryFilter, setCategoryFilter] = useState("전체");
   const [query, setQuery] = useState("");
   const [hideSoldOut, setHideSoldOut] = useState(true);
+  const [sort, setSort] = useState<SortId>("notion");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [addStock, setAddStock] = useState(stockMode);
 
@@ -63,13 +100,16 @@ export default function NotionPicker({
   const have = new Set(existing.map((c) => c.notionId ?? c.name));
   const list = useMemo(
     () =>
-      (prizes ?? []).filter(
-        (p) =>
-          (categoryFilter === "전체" || p.category === categoryFilter) &&
-          (!hideSoldOut || p.status !== "품절") &&
-          (!query.trim() || p.name.toLowerCase().includes(query.trim().toLowerCase())),
+      sortPrizes(
+        (prizes ?? []).filter(
+          (p) =>
+            (categoryFilter === "전체" || p.category === categoryFilter) &&
+            (!hideSoldOut || p.status !== "품절") &&
+            (!query.trim() || p.name.toLowerCase().includes(query.trim().toLowerCase())),
+        ),
+        sort,
       ),
-    [prizes, categoryFilter, hideSoldOut, query],
+    [prizes, categoryFilter, hideSoldOut, query, sort],
   );
   const categories = useMemo(
     () => [...new Set((prizes ?? []).map((p) => p.category).filter((c): c is string => !!c))],
@@ -116,10 +156,25 @@ export default function NotionPicker({
             </select>
             <input className={`${inputCls} min-w-0 flex-1`} placeholder="경품명 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <label className="flex items-center gap-1.5 text-[12px] text-[var(--muted)]">
-            <input type="checkbox" checked={hideSoldOut} onChange={(e) => setHideSoldOut(e.target.checked)} />
-            품절 숨기기
-          </label>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="정렬"
+              className={`${inputCls.replace("w-full", "")} h-8 w-32 shrink-0 text-[12.5px]`}
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortId)}
+            >
+              {SORTS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-1.5 text-[12px] text-[var(--muted)]">
+              <input type="checkbox" checked={hideSoldOut} onChange={(e) => setHideSoldOut(e.target.checked)} />
+              품절 숨기기
+            </label>
+            <span className="ml-auto text-[12px] tabular-nums text-[var(--muted)]">{list.length}개</span>
+          </div>
         </div>
 
         <div className="min-h-[200px] flex-1 overflow-y-auto px-4 py-2">
