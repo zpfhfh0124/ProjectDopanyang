@@ -4,11 +4,11 @@
 //   return res.json();   // 서버가 포인트·재고를 확인하고 추첨한 결과
 // 화면 쪽 코드는 그대로 두고 결과만 받아 쓰도록 비동기 함수로 만들어 두었다.
 
-import { getPack } from "@/data/packs";
+import { findPack, getCatalog } from "@/lib/catalog/store";
 import { draw, type DrawResult, type GachaState } from "./engine";
 
 export async function requestDraw(state: GachaState, packId: number, count: number): Promise<DrawResult> {
-  const pack = getPack(packId);
+  const pack = findPack(getCatalog(), packId);
   if (!pack) throw new Error(`없는 팩: ${packId}`);
   return draw(state, pack, count);
 }

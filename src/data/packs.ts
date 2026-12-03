@@ -31,6 +31,8 @@ export type Pack = {
   lineup?: Partial<Record<Grade, LineupCard[]>>;
   /** 상세 화면에 이 팩만의 안내 (공통 주의사항 위에 나옴) */
   notes?: string[];
+  /** true면 목록에 안 보임 (관리자 화면의 '판매 중지') */
+  hidden?: boolean;
 };
 
 /** 상세 화면에 보여 줄 카드 한 장. image 가 없으면 임시 카드 그림이 나온다. */
@@ -38,6 +40,8 @@ export type LineupCard = {
   name: string;
   /** public 아래 경로. 예: "/cards/pack1/s-01.jpg" */
   image?: string;
+  /** 노션 '경품 목록'에서 가져온 카드면 그 페이지 id */
+  notionId?: string;
 };
 
 export const PACKS: Pack[] = [

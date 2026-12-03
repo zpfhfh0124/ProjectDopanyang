@@ -5,7 +5,8 @@ import CategoryTabs from "@/components/CategoryTabs";
 import FilterBar from "@/components/FilterBar";
 import PackCard from "@/components/PackCard";
 import { useGacha } from "@/components/gacha/GachaProvider";
-import { CATEGORIES, PACKS, packTags, sortPacks, type SortId } from "@/data/packs";
+import { useCatalog } from "@/lib/catalog/store";
+import { CATEGORIES, packTags, sortPacks, type SortId } from "@/data/packs";
 import { liveRtp, packState } from "@/lib/gacha/engine";
 
 /** 탭 줄 + 필터 바(타이틀 밑에 고정), 안내 한 줄, 걸러지고 정렬된 팩 목록 */
@@ -14,14 +15,16 @@ export default function HomePacks() {
   const [sort, setSort] = useState<SortId>("recommended");
 
   const { state } = useGacha();
+  const PACKS = useCatalog();
 
   const packs = useMemo(() => {
-    const filtered = selected ? PACKS.filter((p) => packTags(p).includes(selected)) : PACKS;
+    const onSale = PACKS.filter((p) => !p.hidden);
+    const filtered = selected ? onSale.filter((p) => packTags(p).includes(selected)) : onSale;
     return sortPacks(filtered, sort, (p) => ({
       rtp: liveRtp(state, p),
       leftRatio: packState(state, p).left / p.total,
     }));
-  }, [selected, sort, state]);
+  }, [selected, sort, state, PACKS]);
 
   return (
     <>
