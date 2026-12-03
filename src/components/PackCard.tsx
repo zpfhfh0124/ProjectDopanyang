@@ -18,7 +18,7 @@ const DRAW_BUTTONS = [
 
 /** 팩 카드: 팩 그림, 이름, 1회 가격(코인), 남은 수량 막대, 1회/10회/100회 뽑기 버튼. */
 export default function PackCard({ pack }: { pack: Pack }) {
-  const { state, busy, startDraw, restockPack } = useGacha();
+  const { state, busy, startDraw } = useGacha();
   const ps = packState(state, pack);
   const ratio = pack.total > 0 ? ps.left / pack.total : 0;
   const soldOut = ps.left <= 0;
@@ -72,13 +72,9 @@ export default function PackCard({ pack }: { pack: Pack }) {
         <Meta left="남은 수량" right={`${num(ps.left)} / ${num(pack.total)}`} />
 
         {soldOut ? (
-          <button
-            type="button"
-            onClick={() => restockPack(pack)}
-            className="h-10 rounded-lg border border-[var(--border)] text-sm font-bold text-[var(--text)]"
-          >
-            재입고 (테스트)
-          </button>
+          <div className="flex h-10 items-center justify-center rounded-lg bg-[var(--border)] text-sm font-bold text-[var(--muted)]">
+            판매 종료
+          </div>
         ) : (
           <div className="flex h-10 gap-2">
             {DRAW_BUTTONS.map((b) => {

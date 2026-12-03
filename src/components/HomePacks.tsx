@@ -18,7 +18,8 @@ export default function HomePacks() {
   const PACKS = useCatalog();
 
   const packs = useMemo(() => {
-    const onSale = PACKS.filter((p) => !p.hidden);
+    // 판매 중지했거나 다 팔린 팩은 목록에서 빠진다 (관리자 화면의 '종료된 팩'에서 다시 개시)
+    const onSale = PACKS.filter((p) => !p.hidden && packState(state, p).left > 0);
     const filtered = selected ? onSale.filter((p) => packTags(p).includes(selected)) : onSale;
     return sortPacks(filtered, sort, (p) => ({
       rtp: liveRtp(state, p),

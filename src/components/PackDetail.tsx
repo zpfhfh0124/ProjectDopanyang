@@ -34,7 +34,7 @@ export default function PackDetail({ packId }: { packId: number }) {
 }
 
 function PackDetailView({ pack }: { pack: Pack }) {
-  const { state, busy, startDraw, showOdds, restockPack } = useGacha();
+  const { state, busy, startDraw, showOdds } = useGacha();
   const ps = packState(state, pack);
   const odds = liveOdds(state, pack);
   const ratio = pack.total > 0 ? ps.left / pack.total : 0;
@@ -153,13 +153,9 @@ function PackDetailView({ pack }: { pack: Pack }) {
         </div>
 
         {soldOut ? (
-          <button
-            type="button"
-            onClick={() => restockPack(pack)}
-            className="h-12 rounded-lg border border-[var(--border)] text-[15px] font-bold text-[var(--text)]"
-          >
-            재입고 (테스트)
-          </button>
+          <div className="flex h-12 items-center justify-center rounded-lg bg-[var(--border)] text-[15px] font-bold text-[var(--muted)]">
+            모두 팔려서 판매가 끝났어요
+          </div>
         ) : (
           <div className="flex h-12 gap-2">
             {DRAW_BUTTONS.map((b) => {

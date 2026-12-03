@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { CoinAmount } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 import { packGrades, type Pack } from "@/data/packs";
+import { packState } from "@/lib/gacha/engine";
 import { exportCatalog, parseCatalog, resetCatalog, saveCatalog, useCatalog } from "@/lib/catalog/store";
 import { SmallButton } from "./fields";
 import PackEditor, { newPack } from "./PackEditor";
@@ -14,7 +15,7 @@ const num = (n: number) => n.toLocaleString("ko-KR");
 /** 상품 관리: 팩 목록, 새로 만들기·수정·복제·삭제·순서, JSON 내보내기/불러오기 */
 export default function CatalogAdmin() {
   const packs = useCatalog();
-  const { notify, restockPack } = useGacha();
+  const { state, notify, restockPack } = useGacha();
   /** 수정 중인 팩. isNew면 저장할 때 목록 끝에 붙는다 */
   const [editing, setEditing] = useState<{ pack: Pack; isNew: boolean } | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
@@ -51,6 +52,84 @@ export default function CatalogAdmin() {
     const list = [...packs];
     [list[i], list[i + d]] = [list[i + d], list[i]];
     commit(list, "순서를 바꿨어요");
+  };
+
+  const isEnded = (p: Pack) => packState(state, p).left <= 0;
+  const active = packs.filter((p) => !isEnded(p));
+  const ended = packs.filter(isEnded);
+
+  const reopen = (p: Pack) => {
+    if (!window.confirm(`'${p.name}' 팩을 처음 수량(${num(p.total)}장)으로 채워서 다시 개시할까요?`)) return;
+    restockPack(p);
+    notify(`'${p.name}' 팩을 다시 개시했어요`);
+  };
+
+  const row = (p: Pack, endedRow: boolean) => {
+    const i = packs.indexOf(p);
+    return (
+      <li
+        key={p.id}
+        className={`rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-2.5 ${p.hidden && !endedRow ? "opacity-60" : ""}`}
+      >
+        <div className="flex gap-2.5">
+          <div className="relative h-[60px] w-[75px] shrink-0 overflow-hidden rounded-lg" style={{ background: p.themeColor }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 올린 그림(data URL)도 그대로 보여 준다 */}
+            {p.art && <img src={p.art} alt="" className={`absolute inset-0 size-full object-cover ${endedRow ? "grayscale" : ""}`} />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-[var(--muted)]">#{p.id} · {p.category}</span>
+              {endedRow && <span className="rounded bg-[#fde2e1] px-1 text-[10.5px] font-semibold text-[var(--tab-red)]">모두 팔림</span>}
+              {p.hidden && <span className="rounded bg-[var(--border)] px-1 text-[10.5px] font-semibold text-[var(--muted)]">판매 중지</span>}
+            </div>
+            <div className="truncate text-[14.5px] font-bold text-[var(--text)]">{p.name}</div>
+            <div className="flex flex-wrap items-center gap-x-2 text-[12px] text-[var(--muted)]">
+              <CoinAmount amount={p.price} size={12} />
+              <span>· {endedRow ? `0 / ${num(p.total)}장` : `${num(packState(state, p).left)} / ${num(p.total)}장`}</span>
+              <span>· {packGrades(p).length}등까지</span>
+              <span>· {p.stock ? "재고" : "확률"} 방식</span>
+            </div>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+          {!endedRow && (
+            <>
+              <SmallButton ariaLabel="위로" disabled={i === 0} onClick={() => move(i, -1)}>
+                ↑
+              </SmallButton>
+              <SmallButton ariaLabel="아래로" disabled={i === packs.length - 1} onClick={() => move(i, 1)}>
+                ↓
+              </SmallButton>
+              <SmallButton
+                onClick={() => commit(packs.map((x) => (x.id === p.id ? { ...x, hidden: !x.hidden } : x)), p.hidden ? "다시 판매해요" : "판매를 멈췄어요")}
+              >
+                {p.hidden ? "판매 재개" : "판매 중지"}
+              </SmallButton>
+            </>
+          )}
+          <SmallButton onClick={() => setEditing({ pack: { ...structuredClone(p), id: nextId(), name: `${p.name} (복사본)` }, isNew: true })}>
+            복제
+          </SmallButton>
+          <SmallButton
+            tone="danger"
+            onClick={() => {
+              if (!window.confirm(`'${p.name}' 팩을 지울까요? 이미 뽑은 카드는 보관함에 그대로 남아요.`)) return;
+              if (commit(packs.filter((x) => x.id !== p.id), "팩을 지웠어요")) restockPack(p);
+            }}
+          >
+            삭제
+          </SmallButton>
+          <SmallButton tone={endedRow ? "plain" : "primary"} onClick={() => setEditing({ pack: structuredClone(p), isNew: false })}>
+            수정
+          </SmallButton>
+          {endedRow && (
+            <SmallButton tone="primary" onClick={() => reopen(p)}>
+              다시 개시
+            </SmallButton>
+          )}
+        </div>
+      </li>
+    );
   };
 
   return (
@@ -133,60 +212,24 @@ export default function CatalogAdmin() {
       )}
 
       <ul className="flex flex-col gap-2">
-        {packs.map((p, i) => (
-          <li key={p.id} className={`rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-2.5 ${p.hidden ? "opacity-60" : ""}`}>
-            <div className="flex gap-2.5">
-              <div className="relative h-[60px] w-[75px] shrink-0 overflow-hidden rounded-lg" style={{ background: p.themeColor }}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- 올린 그림(data URL)도 그대로 보여 준다 */}
-                {p.art && <img src={p.art} alt="" className="absolute inset-0 size-full object-cover" />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-[var(--muted)]">#{p.id} · {p.category}</span>
-                  {p.hidden && <span className="rounded bg-[var(--border)] px-1 text-[10.5px] font-semibold text-[var(--muted)]">판매 중지</span>}
-                </div>
-                <div className="truncate text-[14.5px] font-bold text-[var(--text)]">{p.name}</div>
-                <div className="flex flex-wrap items-center gap-x-2 text-[12px] text-[var(--muted)]">
-                  <CoinAmount amount={p.price} size={12} />
-                  <span>· {num(p.total)}장</span>
-                  <span>· {packGrades(p).length}등까지</span>
-                  <span>· {p.stock ? "재고" : "확률"} 방식</span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-2 flex flex-wrap justify-end gap-1.5">
-              <SmallButton ariaLabel="위로" disabled={i === 0} onClick={() => move(i, -1)}>
-                ↑
-              </SmallButton>
-              <SmallButton ariaLabel="아래로" disabled={i === packs.length - 1} onClick={() => move(i, 1)}>
-                ↓
-              </SmallButton>
-              <SmallButton onClick={() => commit(packs.map((x) => (x.id === p.id ? { ...x, hidden: !x.hidden } : x)), p.hidden ? "다시 판매해요" : "판매를 멈췄어요")}>
-                {p.hidden ? "판매 재개" : "판매 중지"}
-              </SmallButton>
-              <SmallButton
-                onClick={() => setEditing({ pack: { ...structuredClone(p), id: nextId(), name: `${p.name} (복사본)` }, isNew: true })}
-              >
-                복제
-              </SmallButton>
-              <SmallButton
-                tone="danger"
-                onClick={() => {
-                  if (!window.confirm(`'${p.name}' 팩을 지울까요? 이미 뽑은 카드는 보관함에 그대로 남아요.`)) return;
-                  if (commit(packs.filter((x) => x.id !== p.id), "팩을 지웠어요")) restockPack(p);
-                }}
-              >
-                삭제
-              </SmallButton>
-              <SmallButton tone="primary" onClick={() => setEditing({ pack: structuredClone(p), isNew: false })}>
-                수정
-              </SmallButton>
-            </div>
-          </li>
-        ))}
-        {packs.length === 0 && (
+        {active.map((p) => row(p, false))}
+        {active.length === 0 && (
           <li className="rounded-[12px] border border-dashed border-[var(--border)] py-10 text-center text-[13px] text-[var(--muted)]">
-            팩이 없어요. &apos;+ 새 팩&apos;으로 만들어 보세요.
+            판매 중인 팩이 없어요. &apos;+ 새 팩&apos;으로 만들어 보세요.
+          </li>
+        )}
+      </ul>
+
+      {/* 다 팔린 팩: 홈 목록에서 빠지고 여기로 온다. 다시 개시하면 처음 수량으로 채워져 목록에 돌아간다 */}
+      <div className="mt-3 flex items-baseline gap-2">
+        <h2 className="text-[15px] font-bold text-[var(--text)]">종료된 팩</h2>
+        <span className="text-[12px] text-[var(--muted)]">{ended.length}개 · 모두 팔려서 목록에서 빠진 팩</span>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {ended.map((p) => row(p, true))}
+        {ended.length === 0 && (
+          <li className="rounded-[12px] border border-dashed border-[var(--border)] py-6 text-center text-[12.5px] text-[var(--muted)]">
+            종료된 팩이 없어요.
           </li>
         )}
       </ul>
