@@ -27,6 +27,7 @@ type Prop = {
   rich_text?: { plain_text: string }[];
   select?: { name: string } | null;
   number?: number | null;
+  unique_id?: { prefix: string | null; number: number | null };
   files?: { name: string; type: "file" | "external"; file?: { url: string }; external?: { url: string } }[];
 };
 type NotionPage = { id: string; properties: Record<string, Prop> };
@@ -100,6 +101,7 @@ export async function GET(): Promise<Response> {
       const p = page.properties;
       const prize: NotionPrize = {
         id: page.id,
+        no: p["번호"]?.unique_id?.number ?? null,
         name: text(p["경품명"]) || "(이름 없음)",
         category: p["카테고리"]?.select?.name ?? null,
         status: p["상태"]?.select?.name ?? null,
