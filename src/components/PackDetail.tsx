@@ -11,6 +11,12 @@ import { checkDraw, liveOdds, packState } from "@/lib/gacha/engine";
 
 const num = (n: number) => n.toLocaleString("ko-KR");
 
+const DISPLAY_CRITERIA = [
+  "환원율과 최저 보장에 표시되는 가치는 카드 매입 시 서비스 내에서 지급되는 코인 기준이에요. 1브론즈는 1원에 해당하며, 표시 가치는 실제 카드 거래 시세와 다를 수 있어요.",
+  "환원율은 등급별로 뽑기 확률과 매입 코인 가치를 곱해 더한 뒤, 1회 뽑기 가격으로 나눈 비율이에요. 뽑기 한 번의 결과는 달라질 수 있어요.",
+  "‘이득확정’은 사용한 코인보다 많은 매입 코인이 보장된다는 뜻이에요. ‘최저 보장’은 표시된 코인 가치보다 낮은 상품이 포함되어 있지 않다는 뜻이에요. 둘 다 매입 코인 기준이에요.",
+];
+
 const DRAW_BUTTONS = [
   { count: 1, label: "1회 뽑기", className: "bg-[var(--accent)]" },
   { count: 10, label: "10회 뽑기", className: "bg-[var(--accent)]" },
@@ -93,7 +99,27 @@ function PackDetailView({ pack }: { pack: Pack }) {
 
       </section>
 
-      {/* 안내 */}
+      <section
+        aria-labelledby="pack-display-criteria"
+        className="mx-4 mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 text-[12.5px] leading-relaxed text-[var(--text)]"
+      >
+        <h2 id="pack-display-criteria" className="mb-2 text-[14px] font-bold">표시·산정 기준 안내</h2>
+        <ul className="flex flex-col gap-2">
+          {[
+            ...DISPLAY_CRITERIA,
+            pack.stock
+              ? "전체 수량은 판매 시작 기준이에요. 상세 페이지의 확률, 환원율, 남은 수량은 현재 재고를 기준으로 표시돼요."
+              : "전체 수량은 판매 시작 기준이에요. 남은 수량은 뽑을 때마다 줄지만, 확률과 환원율은 설정된 확률을 기준으로 표시돼요.",
+          ].map((note) => (
+            <li key={note} className="flex items-start gap-2">
+              <span aria-hidden="true" className="shrink-0 font-bold text-[#a12e3e]">ⓘ</span>
+              <span>{note}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 팩별 안내 */}
       <section className="mx-4 mt-3 rounded-xl border border-[#f1dc9c] bg-[#fff8e1] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#5b4a14]">
         <div className="mb-1 font-bold">이 팩 안내</div>
         <ul className="flex flex-col gap-0.5">
