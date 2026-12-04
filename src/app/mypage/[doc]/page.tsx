@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import ComingSoon from "@/components/ComingSoon";
+import LegalBlocks from "@/components/LegalBlocks";
 import { MYPAGE_DOCS, type MypageDocId } from "@/data/mypageDocs";
+import { readLegalSnapshot } from "@/lib/notion/legal";
 
 const docOf = (id: string) => (Object.hasOwn(MYPAGE_DOCS, id) ? MYPAGE_DOCS[id as MypageDocId] : null);
 
@@ -33,8 +36,21 @@ export default function MypageDocPage({ params }: PageProps<"/mypage/[doc]">) {
 }
 
 async function DocBody({ params }: Pick<PageProps<"/mypage/[doc]">, "params">) {
-  const doc = docOf((await params).doc);
+  const { doc: id } = await params;
+  const doc = docOf(id);
   if (!doc) notFound();
+  if (id === "terms" || id === "privacy") {
+    await connection();
+    const snapshot = await readLegalSnapshot();
+    if (snapshot) {
+      return (
+        <article className="mx-4 mb-6 space-y-5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed break-keep wrap-anywhere text-[var(--text)]">
+          <h1 className="text-xl leading-snug font-bold">{doc.title}</h1>
+          <LegalBlocks blocks={snapshot[id]} />
+        </article>
+      );
+    }
+  }
   return (
     <>
       {"content" in doc ? (

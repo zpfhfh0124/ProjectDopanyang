@@ -52,3 +52,15 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 4. 개발 서버를 다시 켜요 (`restart-dev.bat`).
 
 가져온 경품 사진은 노션 주소가 1시간 뒤 만료되기 때문에 `public/prizes/notion/` 에 내려받아요. 이 폴더는 git에 올리지 않아요.
+
+### 노션에서 약관·개인정보처리방침 게시
+
+노션 도파냥의 [이용 약관](https://app.notion.com/p/42b8b578a942806584b1f0f09c7b3465)과 [개인정보처리방침](https://app.notion.com/p/42b8b578a942808f9b9bfef582eab87f)이 원본입니다.
+
+1. 두 문서 또는 상위 할 일 보드의 **연결**에 기존 Notion 연동을 추가합니다. 앱 서버에 `NOTION_TOKEN`을 설정하고, 별도의 게시 키를 생성해 `LEGAL_PUBLISH_SECRET`에 저장합니다. 게시 키는 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`로 생성할 수 있습니다.
+2. 서버가 재시작이나 배포 후에도 게시본을 읽을 수 있도록 `LEGAL_SNAPSHOT_PATH`를 영속 볼륨 내 파일의 절대 경로로 설정합니다. 생략하면 `.local-data/legal.json`을 사용합니다. 이 저장 방식은 쓰기 가능한 영속 디스크가 있는 단일 Node 서버를 기준으로 합니다.
+3. 노션 도파냥의 운영용 상위 페이지에 `/button`으로 **앱에 약관 반영** 버튼을 만듭니다. 두 원본을 함께 게시하므로 버튼 설정은 편집 권한을 제한할 수 있는 페이지에서 관리합니다.
+4. **페이지 또는 URL 열기** 액션에 배포 앱의 HTTPS 주소와 `/admin/legal/publish` 경로를 입력합니다. 노션 무료 플랜에서 사용할 수 있습니다. [노션 버튼 도움말](https://www.notion.com/help/buttons)
+5. 노션에서 두 문서를 확인한 뒤 버튼을 누릅니다. 열린 앱 화면에서 게시 키를 입력하고 **두 문서 게시**를 누릅니다. 화면의 링크로 게시본을 확인할 수 있습니다.
+
+첫 게시 전에는 앱에 포함된 기존 문서가 표시됩니다. 읽기나 저장에 실패하면 마지막 게시본이 유지됩니다. 제목, 문단, 목록, 인용, 콜아웃, 토글, 구분선을 지원합니다.
