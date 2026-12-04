@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useGacha } from "@/components/gacha/GachaProvider";
 import { DEFAULT_NICKNAME, NICKNAME_MAX, tierOf } from "@/lib/gacha/engine";
 
@@ -13,6 +13,8 @@ const TIER_COLOR: Record<string, string> = {
   Gold: "#e0a100",
   Platinum: "#5b7cfa",
 };
+
+const DEMO_USER_ID_KEY = "dopanyang.demo-user-id";
 
 function PencilIcon() {
   return (
@@ -35,6 +37,24 @@ function Chevron() {
 export default function MyPage() {
   const { state, notify, resetAll, setNickname } = useGacha();
   const nickname = state.nickname ?? DEFAULT_NICKNAME;
+  const [userId, setUserId] = useState<string | null>(null);
+  const referralDialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    try {
+      let id = localStorage.getItem(DEMO_USER_ID_KEY);
+      if (!id) {
+        const bytes = crypto.getRandomValues(new Uint8Array(6));
+        id = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+        localStorage.setItem(DEMO_USER_ID_KEY, id);
+      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장값은 마운트 이후에 읽는다.
+      setUserId(id);
+    } catch {
+      // 저장소가 차단된 환경에서는 ID를 표시하지 않는다.
+    }
+  }, []);
+
   /** 닉네임 고치는 중이면 입력값, 아니면 null */
   const [draft, setDraft] = useState<string | null>(null);
   const saveNickname = () => {
@@ -99,9 +119,12 @@ export default function MyPage() {
               </button>
             </form>
           )}
-          <button type="button" onClick={soon("프로필 보기")} className="flex items-center text-[12.5px] text-[var(--muted)]">
-            프로필 보기 <Chevron />
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <button type="button" onClick={soon("프로필 보기")} className="flex items-center text-[12.5px] text-[var(--muted)]">
+              프로필 보기 <Chevron />
+            </button>
+            {userId && <span className="ml-auto whitespace-nowrap text-[11.5px] text-[var(--muted)]">ID {userId}</span>}
+          </div>
         </div>
       </div>
 
@@ -160,11 +183,26 @@ export default function MyPage() {
 
       {/* 문의와 약관 */}
       <ul className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
+        <MenuRow onClick={() => referralDialog.current?.showModal()} label="추천인 코드" />
         <MenuRow href="/mypage/contact" label="문의하기" />
         <MenuRow href="/mypage/terms" label="이용약관" />
         <MenuRow href="/mypage/privacy" label="개인정보처리방침" />
         <MenuRow href="/mypage/business" label="사업자 정보" />
       </ul>
+
+      <dialog
+        ref={referralDialog}
+        aria-labelledby="referral-title"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center text-[var(--text)] shadow-lg backdrop:bg-black/50"
+      >
+        <h2 id="referral-title" className="text-base font-bold">나의 추천인 코드</h2>
+        <p className="mt-3 rounded-lg bg-[var(--border)] p-3 text-sm font-semibold">
+          {userId ? <code className="select-all">REF-{userId}</code> : "추천인 코드를 불러올 수 없어요."}
+        </p>
+        <form method="dialog" className="mt-4">
+          <button autoFocus className="w-full rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-bold text-white">닫기</button>
+        </form>
+      </dialog>
 
       <button
         type="button"
