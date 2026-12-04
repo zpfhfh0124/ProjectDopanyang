@@ -3,17 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { BRONZE_PER_GOLD, COIN_ICON, CoinAmount } from "@/components/Coins";
+import { BRONZE_PER_GOLD, COIN_ICON, CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 
-/** 충전 상품 (골드 개수). 1골드 = 10,000원, 부가세 10% 별도 */
 const GOLD_OPTIONS = [1, 3, 5, 10, 30, 50, 100, 300, 500];
-const VAT = 0.1;
 
 const PAY_METHODS = ["신용·체크카드", "간편결제", "계좌이체", "휴대폰 결제"];
-
-const won = (n: number) => `₩${Math.round(n).toLocaleString("ko-KR")}`;
-const priceWithTax = (gold: number) => gold * BRONZE_PER_GOLD * (1 + VAT);
 
 /** 충전 화면: 보유 코인, 충전 금액, 결제 방식, 약관 동의, 합계. 결제는 아직 데모 (확인을 누르면 바로 충전) */
 export default function ChargeView() {
@@ -22,8 +17,7 @@ export default function ChargeView() {
   const [method, setMethod] = useState(PAY_METHODS[0]);
   const [agree, setAgree] = useState(false);
 
-  const supply = gold * BRONZE_PER_GOLD;
-  const tax = supply * VAT;
+  const bronze = gold * BRONZE_PER_GOLD;
 
   return (
     <section className="pb-6">
@@ -59,7 +53,7 @@ export default function ChargeView() {
                 <Image src={COIN_ICON.gold} alt="" width={20} height={20} className="size-5" />
                 {g.toLocaleString("ko-KR")}
               </span>
-              <span className={`text-[11px] tabular-nums ${on ? "text-white/85" : "text-[var(--muted)]"}`}>(세금 포함 {won(priceWithTax(g))})</span>
+              <span className={`text-[11px] tabular-nums ${on ? "text-white/85" : "text-[var(--muted)]"}`}>{wonText(g * BRONZE_PER_GOLD)}</span>
             </button>
           );
         })}
@@ -103,16 +97,13 @@ export default function ChargeView() {
       </div>
 
       <div className="mx-4 mt-4 flex items-center justify-between gap-3">
-        <div>
-          <div className="text-[14px] font-bold text-[var(--text)]">
-            총(세금 포함) <span className="text-[var(--tab-red)] tabular-nums">{won(supply + tax)}</span>
-          </div>
-          <div className="text-[12px] text-[var(--muted)] tabular-nums">세금 {won(tax)}</div>
+        <div className="text-[14px] font-bold text-[var(--text)]">
+          총 <span className="text-[var(--tab-red)] tabular-nums">{wonText(bronze)}</span>
         </div>
         <button
           type="button"
           disabled={!agree}
-          onClick={() => charge(supply)}
+          onClick={() => charge(bronze)}
           className="h-11 w-32 shrink-0 rounded-full bg-[var(--tab-red)] text-[15px] font-bold text-white active:opacity-70 disabled:opacity-40"
         >
           확인

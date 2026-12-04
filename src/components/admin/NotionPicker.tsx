@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { wonText } from "@/components/Coins";
 import type { LineupCard } from "@/data/packs";
 import type { NotionPrize, NotionPrizesResponse } from "@/lib/notion/prizes";
 import { SmallButton, inputCls } from "./fields";
@@ -223,7 +222,7 @@ export default function NotionPicker({
                       </div>
                       <div className="flex flex-wrap gap-x-1.5 text-[11.5px] text-[var(--muted)]">
                         {p.category && <span>{p.category}</span>}
-                        {p.price !== null && <span>· 설정가 {wonText(p.price)}</span>}
+                        {p.price !== null && <span>· 설정가 {p.price.toLocaleString("ko-KR")}원</span>}
                         <span>· 재고 {p.stock ?? 0}</span>
                         {p.status && <span className={p.status === "품절" ? "text-[var(--tab-red)]" : ""}>· {p.status}</span>}
                         {added && <span>· 이미 넣음</span>}

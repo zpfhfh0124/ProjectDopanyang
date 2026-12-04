@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { COIN_ICON, COIN_NAME, splitCoins } from "@/components/Coins";
+import { BRONZE_PER_GOLD, COIN_ICON, COIN_NAME, splitCoins, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
 
 const clamp = (n: number, max: number) =>
   Math.min(Math.max(Math.floor(n), 0), max);
+const DEMO_CHARGE = 100 * BRONZE_PER_GOLD;
 
 function CoinItem({
   kind,
@@ -69,8 +70,8 @@ export default function Header() {
       <div className="ml-auto flex shrink-0 items-center gap-2 self-start pt-1">
         <button
           type="button"
-          onClick={() => charge(1_000_000)}
-          title="데모: 누르면 100골드(1,000,000원) 충전"
+          onClick={() => charge(DEMO_CHARGE)}
+          title={`데모: 누르면 100골드(${wonText(DEMO_CHARGE)}) 충전`}
           aria-label={`보유 재화 ${c.gold}골드 ${c.silver}실버 ${c.bronze}브론즈. 누르면 100골드 충전(데모)`}
           className="flex shrink-0 items-center gap-[7px] rounded-full active:opacity-70"
         >

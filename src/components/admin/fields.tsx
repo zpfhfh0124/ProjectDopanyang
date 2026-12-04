@@ -56,7 +56,7 @@ export function NumField({
   );
 }
 
-/** 금·은·동 세 칸으로 금액 입력. 값은 원(=브론즈) 하나의 숫자 */
+/** 금·은·동 세 칸으로 입력하고 브론즈 단위로 저장한다. */
 export function CoinInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   const p = splitCoins(value);
   const set = (gold: number, silver: number, bronze: number) =>
@@ -78,7 +78,7 @@ export function CoinInput({ value, onChange }: { value: number; onChange: (n: nu
           </div>
         ))}
       </div>
-      <span className="text-[11.5px] text-[var(--muted)]">= {wonText(value)} (부가세 포함)</span>
+      <span className="text-[11.5px] text-[var(--muted)]">= {wonText(value)}</span>
     </div>
   );
 }
