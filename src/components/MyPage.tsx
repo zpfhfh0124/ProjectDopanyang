@@ -197,7 +197,7 @@ export default function MyPage() {
       >
         <h2 id="referral-title" className="text-base font-bold">나의 추천인 코드</h2>
         <p className="mt-3 rounded-lg bg-[var(--border)] p-3 text-sm font-semibold">
-          {userId ? <code className="select-all">REF-{userId}</code> : "추천인 코드를 불러올 수 없어요."}
+          {userId ? <code className="select-all">{userId.slice(0, 6)}</code> : "추천인 코드를 불러올 수 없어요."}
         </p>
         <form method="dialog" className="mt-4">
           <button autoFocus className="w-full rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-bold text-white">닫기</button>
