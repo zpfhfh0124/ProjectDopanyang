@@ -300,7 +300,7 @@ export default function PackEditor({
       </SmallButton>
 
       <Card title="이 팩 안내">
-        <Field label="안내 문구" hint="한 줄에 하나씩. 상세 화면 '이 팩 안내'에 나와요.">
+        <Field label="안내 문구" hint="한 줄에 하나씩 입력해 주세요. 현재 상품 상세에서는 숨겨져 있어요.">
           <textarea className={`${inputCls} h-24 py-2`} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
       </Card>

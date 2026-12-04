@@ -119,18 +119,6 @@ function PackDetailView({ pack }: { pack: Pack }) {
         </ul>
       </section>
 
-      {/* 팩별 안내 */}
-      <section className="mx-4 mt-3 rounded-xl border border-[#f1dc9c] bg-[#fff8e1] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#5b4a14]">
-        <div className="mb-1 font-bold">이 팩 안내</div>
-        <ul className="flex flex-col gap-0.5">
-          <li>· 방식: {pack.stock ? "재고 방식 (남은 카드 중에서 뽑아요)" : "확률 방식 (매번 같은 확률로 뽑아요)"}</li>
-          <li>· 전체 {num(pack.total)}장, 등수 {grades.length}단계</li>
-          {pack.notes?.map((n) => (
-            <li key={n}>· {n}</li>
-          ))}
-        </ul>
-      </section>
-
       {/* 등수별 카드 */}
       {grades.map((g, i) => (
         <TierSection
