@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CoinAmount, wonText } from "@/components/Coins";
 import { useGacha } from "@/components/gacha/GachaProvider";
@@ -43,6 +44,7 @@ const EMPTY: Record<TabId, string> = {
  * 획득 상품 탭에서는 카드를 눌러 고른 뒤 아래 바에서 코인 전환이나 발송 요청을 한다.
  */
 export default function PrizeList() {
+  const router = useRouter();
   const { state, convertPrizes, requestShipping, cancelShipping, skipShipHour, completeShipping } = useGacha();
   const [tab, setTab] = useState<TabId>("kept");
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -69,6 +71,14 @@ export default function PrizeList() {
   const chosenValue = chosen.reduce((s, p) => s + p.value, 0);
   const canAct = tab === "kept" && chosen.length > 0;
 
+  const goBack = () => {
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.replace("/");
+    }
+  };
+
   const switchTab = (t: TabId) => {
     setTab(t);
     setPicked(new Set());
@@ -87,7 +97,12 @@ export default function PrizeList() {
 
   return (
     <section className={tab === "kept" ? "pb-[150px]" : tab === "pending" ? "pb-[60px]" : "pb-6"}>
-      {/* 위쪽 탭 (타이틀 바로 밑에 고정) */}
+      <div className="flex h-10 items-center px-2">
+        <button type="button" onClick={goBack} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[14px] font-semibold text-[var(--text)] active:opacity-60">
+          <span aria-hidden className="text-lg leading-none">‹</span> 뒤로
+        </button>
+      </div>
+      {/* 위쪽 탭 (스크롤할 때 헤더 아래에 고정) */}
       <nav className="sticky top-[var(--header-h)] z-10 flex border-b border-[var(--border)] bg-[var(--bg)]" aria-label="획득 상품 구분">
         {TABS.map((t) => {
           const on = t.id === tab;
