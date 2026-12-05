@@ -64,3 +64,15 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 5. 노션에서 두 문서를 확인한 뒤 버튼을 누릅니다. 열린 앱 화면에서 게시 키를 입력하고 **두 문서 게시**를 누릅니다. 화면의 링크로 게시본을 확인할 수 있습니다.
 
 첫 게시 전에는 앱에 포함된 기존 문서가 표시됩니다. 읽기나 저장에 실패하면 마지막 게시본이 유지됩니다. 제목, 문단, 목록, 인용, 콜아웃, 토글, 구분선을 지원합니다.
+
+### 경품 설정가 협업
+
+`/prize-collab`에서 초대 계정으로 로그인합니다. 설정가를 입력한 뒤 다른 칸으로 이동하거나 Enter를 누르면 서버에 저장됩니다. 열려 있는 다른 화면은 최대 4초마다 저장된 값을 확인합니다. **회신용 HTML 내려받기**로 받은 파일은 도파냥 매니저의 **회신 HTML 불러오기**에서 열 수 있습니다.
+
+운영 서버는 HTTPS와 쓰기 가능한 영속 디스크를 사용하는 단일 Node 인스턴스로 구성합니다. 아래 값과 데이터 파일은 서버에서만 관리합니다.
+
+- `PRIZE_COLLAB_ACCOUNTS`는 계정 ID를 접속 키의 SHA-256 해시에 연결하는 JSON 객체입니다. 접속 키는 계정별로 32바이트 난수를 소문자 16진수로 인코딩합니다. 계정의 해시를 제거하거나 바꾸면 해당 계정의 기존 세션도 만료됩니다.
+- `PRIZE_COLLAB_SESSION_SECRET`은 계정 키와 별개로 생성한 32바이트 난수의 소문자 16진수입니다.
+- `PRIZE_COLLAB_DATA_PATH`는 영속 디스크에 있는 데이터 파일의 절대 경로입니다. 로컬 기본값은 `.local-data/prize-collab.json`입니다. 기존 로컬 작업을 옮길 때는 이 데이터 파일을 서버에 복사합니다.
+
+Cloudflare에서는 협업 화면만 별도 Worker로 배포할 수 있습니다. `npm run build:prize-worker`로 화면을 빌드하고, `cloudflare/prize-collab/wrangler.jsonc`를 기반으로 무시되는 `wrangler.local.jsonc`에 실제 D1 데이터베이스 ID를 지정합니다. `.local-data/prize-collab-d1-seed.sql`은 기존 상품과 설정가를 D1에 처음 옮길 때 사용합니다. Worker에는 협업용 계정 해시와 세션 서명 키만 비밀값으로 등록합니다. `NOTION_TOKEN`과 로컬 운영 문서는 이 배포에 포함되지 않습니다.

@@ -43,3 +43,6 @@ next-env.d.ts
 # 노션에서 내려받은 경품 사진 (관리자 화면 '노션에서 가져오기')
 /public/prizes/notion/
 /.local-data/
+/cloudflare/prize-collab/.assets/
+/cloudflare/prize-collab/.wrangler/
+/cloudflare/prize-collab/wrangler.local.jsonc
